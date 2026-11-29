@@ -3,10 +3,10 @@ import Link from "next/link";
 import { inputClass } from "@/components/field";
 import { leadListHref, MAX_SEARCH_LENGTH, type LeadListQuery } from "./lead-list-query";
 
-export function LeadSearch({ status, q }: Pick<LeadListQuery, "status" | "q">) {
+export function LeadSearch({ status, q, due }: Pick<LeadListQuery, "status" | "q" | "due">) {
   return (
     <Form action="/dashboard" role="search" className="flex items-center gap-2">
-      {status && <input type="hidden" name="status" value={status} />}
+      {due ? <input type="hidden" name="due" value="1" /> : status && <input type="hidden" name="status" value={status} />}
       <label className="flex-1">
         <span className="sr-only">Search requests</span>
         <input
@@ -22,7 +22,7 @@ export function LeadSearch({ status, q }: Pick<LeadListQuery, "status" | "q">) {
         Search
       </button>
       {q && (
-        <Link href={leadListHref({ status })} className="tap-target text-sm font-medium text-muted hover:text-ink">
+        <Link href={leadListHref({ status, due })} className="tap-target text-sm font-medium text-muted hover:text-ink">
           Clear
         </Link>
       )}

@@ -64,7 +64,8 @@ export interface LeadRepository {
   create(lead: NewLead): Promise<{ lead: Lead; created: boolean }>;
   listByBusiness(
     businessId: string,
-    options?: { status?: LeadStatus; search?: LeadSearch; limit?: number; offset?: number },
+    // dueBy: only open leads whose follow-up day is on or before it, most overdue first.
+    options?: { status?: LeadStatus; search?: LeadSearch; dueBy?: CalendarDay; limit?: number; offset?: number },
   ): Promise<Lead[]>;
   /** Null for an unknown id or a lead of another business, so a link cannot reveal it exists. */
   findWithHistory(businessId: string, leadId: string): Promise<LeadWithHistory | null>;
@@ -73,6 +74,8 @@ export interface LeadRepository {
   removeNote(businessId: string, noteId: string): Promise<void>;
   /** False when the lead does not exist or belongs to another business. */
   setFollowUp(businessId: string, leadId: string, on: CalendarDay | null): Promise<boolean>;
+  /** Open leads whose follow-up day is on or before the given day. */
+  countDue(businessId: string, dueBy: CalendarDay): Promise<number>;
   /** Counts and sums every lead of the business, not just one page of them. */
   summarizeByStatus(businessId: string): Promise<StatusTotals>;
   /** Throws LeadConflictError if the lead's status changed since it was read. */
