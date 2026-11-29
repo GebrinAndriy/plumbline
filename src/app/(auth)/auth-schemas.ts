@@ -39,3 +39,5 @@ const currentPassword = z.string().min(1, "Enter your current password").max(128
 export const changeEmailSchema = z.object({ email, currentPassword });
 
 export const changePasswordSchema = z.object({ currentPassword, newPassword });
+
+export const deleteAccountSchema = z.object({ currentPassword });

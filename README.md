@@ -345,6 +345,13 @@ session (as the password reset does) and the device that changed it signs straig
 is stored in its normal form and an email used by another account is refused, also when two requests
 race, through the unique index.
 
+Deleting the account asks for the password once more and removes the user with their business, and
+through the foreign keys every service, request, note and old address. `businesses.owner_id` is
+`ON DELETE SET NULL` (the seeded demo has no owner), so the businesses are deleted explicitly in the
+same transaction; deleting only the user would leave the public page running with nobody behind it.
+Photo URLs are read before the cascade and their files deleted after the commit: a file left behind
+costs a little storage, while a row pointing at a deleted file would show a broken image.
+
 Trade-off: the new email is not confirmed by a link. Resend can only send from a verified domain, and
 until one is set up a typo would lock the owner out instead of protecting them; the current password
 check is the guard for now.

@@ -1,7 +1,7 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { EmailTakenError, SlugTakenError, type AccountRepository } from "@/domain/auth/account";
 import type { Database } from "../database";
-import { businessSlugs, businesses, sessions, users } from "../schema";
+import { businessSlugs, businesses, services, sessions, users } from "../schema";
 import { isUuid } from "./is-uuid";
 
 export function createDrizzleAccountRepository(db: Database): AccountRepository {
@@ -82,6 +82,25 @@ export function createDrizzleAccountRepository(db: Database): AccountRepository 
         if (typeof cause === "object" && cause !== null && "code" in cause && cause.code === "23505") throw new EmailTakenError();
         throw error;
       }
+    },
+
+    async deleteOwner(userId) {
+      if (!isUuid(userId)) return { photos: [] };
+      return db.transaction(async (tx) => {
+        // Photos are read before the cascade removes the rows that point at them.
+        const owned = await tx.select({ id: businesses.id, logoUrl: businesses.logoUrl }).from(businesses).where(eq(businesses.ownerId, userId));
+        const ids = owned.map((b) => b.id);
+        const offered = ids.length > 0 ? await tx.select({ choices: services.choices }).from(services).where(inArray(services.businessId, ids)) : [];
+        const photos = [
+          ...owned.flatMap((b) => (b.logoUrl ? [b.logoUrl] : [])),
+          ...offered.flatMap((s) => s.choices.flatMap((g) => g.options.flatMap((o) => (o.imageUrl ? [o.imageUrl] : [])))),
+        ];
+
+        // owner_id is ON DELETE SET NULL (the demo has no owner), so the businesses are deleted explicitly.
+        await tx.delete(businesses).where(eq(businesses.ownerId, userId));
+        await tx.delete(users).where(eq(users.id, userId));
+        return { photos };
+      });
     },
 
     async changePassword(userId, passwordHash) {

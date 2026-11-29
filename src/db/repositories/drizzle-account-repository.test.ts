@@ -6,6 +6,7 @@ import { users } from "../schema";
 import { createTestDb } from "../testing/create-test-db";
 import { createDrizzleAccountRepository } from "./drizzle-account-repository";
 import { createDrizzleCatalogRepository } from "./drizzle-catalog-repository";
+import { createDrizzleLeadRepository } from "./drizzle-lead-repository";
 import { createDrizzleSessionRepository } from "./drizzle-session-repository";
 
 let db: Database;
@@ -116,5 +117,47 @@ describe("sessions", () => {
     expect(await sessions.deleteExpired(now)).toBe(1);
     expect(await sessions.find("expired")).toBeNull();
     expect(await sessions.find("live")).not.toBeNull();
+  });
+});
+
+describe("deleteOwner", () => {
+  it("deletes the owner with their business, services and requests, and hands back its photos", async () => {
+    const catalog = createDrizzleCatalogRepository(db);
+    const leads = createDrizzleLeadRepository(db);
+    const { userId } = await accounts.createOwner(owner);
+    const { userId: otherId } = await accounts.createOwner({ ...owner, email: "other@example.com", business: { slug: "other", name: "Other" } });
+    const demo = await catalog.createBusiness({ slug: "demo", name: "Demo", telegramChatId: null });
+    const business = (await accounts.findOwnedBusiness(userId))!;
+
+    await catalog.setLogoUrl(business.id, "https://blob.test/logo.png");
+    const service = await catalog.createService({
+      businessId: business.id,
+      name: "Curtains",
+      rule: { kind: "fixed", price: 1_000 },
+      surcharges: [],
+      choices: [{ id: "fabric", label: "Fabric", options: [
+        { id: "a", label: "A", kind: "flat", amount: 0, imageUrl: "https://blob.test/a.png" },
+        { id: "b", label: "B", kind: "flat", amount: 0 },
+      ] }],
+    });
+    const input = { kind: "fixed", quantity: 1 } as const;
+    const { lead } = await leads.create({
+      businessId: business.id,
+      customerName: "Aoife",
+      phone: "+353871234567",
+      items: [{ serviceId: service.id, serviceName: "Curtains", input, quote: { lines: [{ label: "Curtains", amount: 1_000 }], total: 1_000 } }],
+      idempotencyKey: "k1",
+    });
+    await leads.addNote(business.id, lead.id, "Call back", new Date());
+    await sessions.create("token-hash", { userId, expiresAt: new Date(Date.now() + 60_000) });
+
+    expect(await accounts.deleteOwner(userId)).toEqual({ photos: ["https://blob.test/logo.png", "https://blob.test/a.png"] });
+
+    expect(await accounts.findUserById(userId)).toBeNull();
+    expect(await catalog.findBusinessBySlug("blinds")).toBeNull();
+    expect(await leads.findWithHistory(business.id, lead.id)).toBeNull();
+    expect(await sessions.find("token-hash")).toBeNull();
+    expect(await accounts.findOwnedBusiness(otherId)).toMatchObject({ slug: "other" });
+    expect(await catalog.findBusinessBySlug("demo")).toMatchObject({ id: demo.id });
   });
 });
