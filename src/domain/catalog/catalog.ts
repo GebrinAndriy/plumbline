@@ -1,4 +1,5 @@
 import type { ChoiceGroup, Service, Surcharge } from "../pricing/types";
+import type { CustomerQuestion } from "./customer-question";
 
 export type Business = {
   id: string;
@@ -10,6 +11,7 @@ export type Business = {
   address: string | null;
   accentColor: string | null;
   logoUrl: string | null;
+  questions: CustomerQuestion[];
 };
 
 export type BusinessContacts = Pick<Business, "phone" | "address">;
@@ -37,6 +39,7 @@ export interface CatalogRepository {
   setContacts(businessId: string, contacts: BusinessContacts): Promise<void>;
   setAccentColor(businessId: string, color: string | null): Promise<void>;
   setLogoUrl(businessId: string, url: string | null): Promise<void>;
+  setQuestions(businessId: string, questions: readonly CustomerQuestion[]): Promise<void>;
   renameBusiness(businessId: string, name: string): Promise<void>;
   /** Moves the business to a new address and keeps the old one as a redirect reserved for it. */
   changeSlug(businessId: string, slug: string): Promise<ChangeSlugResult>;

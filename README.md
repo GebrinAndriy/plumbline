@@ -313,6 +313,15 @@ Map. The full block took half of the first screen, so a customer had to scroll b
 service picker. The icons come from Phosphor, imported one file per icon so the bundle carries only
 the four in use.
 
+### Questions on the form as a jsonb list
+An owner can add up to five questions with no price ("Your Eircode", "Best day for a visit"), each
+optional or required. They are one `jsonb` list on the business rather than a table: they are always
+read and saved together with the business, never queried one by one, and saving replaces the whole
+list. The rows are numbered form fields, so a plain post carries them. A saved row keeps its id, a new
+or repeated one gets a fresh `randomUUID()` on the server, and a row left blank is dropped. The column
+is added with a constant default (`'[]'`), which Postgres stores in the catalog instead of rewriting
+the table, so the migration is instant on a live database.
+
 ### Each business picks its accent colour
 The owner picks a brand colour in the dashboard, from nine presets, the colour picker or a hex code.
 The public page sets `--color-accent`, `--color-accent-hover` and `--color-accent-soft` inline on its

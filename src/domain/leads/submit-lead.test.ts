@@ -5,8 +5,8 @@ import { emptyStatusTotals, itemsTotal, MAX_LEAD_ITEMS, type Lead, type LeadRepo
 import type { LeadEvent } from "./lead-events";
 import { submitLead, type LeadItemRequest, type LeadRequest } from "./submit-lead";
 
-const blinds: Business = { id: "b1", slug: "blinds", name: "Blinds", telegramChatId: null, telegramChatName: null, phone: null, address: null, accentColor: null, logoUrl: null };
-const other: Business = { id: "b2", slug: "other", name: "Other", telegramChatId: null, telegramChatName: null, phone: null, address: null, accentColor: null, logoUrl: null };
+const blinds: Business = { id: "b1", slug: "blinds", name: "Blinds", telegramChatId: null, telegramChatName: null, phone: null, address: null, accentColor: null, logoUrl: null, questions: [] };
+const other: Business = { id: "b2", slug: "other", name: "Other", telegramChatId: null, telegramChatName: null, phone: null, address: null, accentColor: null, logoUrl: null, questions: [] };
 
 const rollerBlinds: Service = {
   id: "s1",
@@ -45,6 +45,9 @@ function fakeCatalog(): CatalogRepository {
       throw new Error("not used");
     },
     setLogoUrl: async () => {
+      throw new Error("not used");
+    },
+    setQuestions: async () => {
       throw new Error("not used");
     },
     listAllServices: async () => {

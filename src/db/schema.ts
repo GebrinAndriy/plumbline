@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { LEAD_STATUSES } from "../domain/leads/lead-status";
 import type { LeadItem } from "../domain/leads/lead";
+import type { CustomerQuestion } from "../domain/catalog/customer-question";
 import type { ChoiceGroup, PricingRule, Quote, QuoteInput, Surcharge } from "../domain/pricing/types";
 
 export const leadStatus = pgEnum("lead_status", LEAD_STATUSES);
@@ -63,6 +64,7 @@ export const businesses = pgTable(
     address: text("address"),
     accentColor: text("accent_color"),
     logoUrl: text("logo_url"),
+    questions: jsonb("questions").$type<CustomerQuestion[]>().notNull().default([]),
     createdAt: createdAt(),
   },
   (t) => [index("businesses_owner_idx").on(t.ownerId)],
