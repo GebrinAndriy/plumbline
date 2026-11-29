@@ -36,6 +36,11 @@ export const MAX_NOTE_LENGTH = 1000;
 
 export type LeadNote = { id: string; body: string; createdAt: Date };
 
+// What the morning message needs about one call back.
+export type DueCall = { leadId: string; customerName: string; phone: string; followUpOn: CalendarDay };
+
+export type DueCallsForChat = { chatId: string; calls: DueCall[] };
+
 export type LeadWithHistory = { lead: Lead; history: StatusChange[]; notes: LeadNote[] };
 
 export type StatusTotals = Record<LeadStatus, { count: number; total: Money }>;
@@ -74,6 +79,8 @@ export interface LeadRepository {
   removeNote(businessId: string, noteId: string): Promise<void>;
   /** False when the lead does not exist or belongs to another business. */
   setFollowUp(businessId: string, leadId: string, on: CalendarDay | null): Promise<boolean>;
+  /** For every business with Telegram connected and something due: its chat and the calls, most overdue first. */
+  listDueCallsByChat(dueBy: CalendarDay): Promise<DueCallsForChat[]>;
   /** Open leads whose follow-up day is on or before the given day. */
   countDue(businessId: string, dueBy: CalendarDay): Promise<number>;
   /** Counts and sums every lead of the business, not just one page of them. */

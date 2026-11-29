@@ -1,8 +1,8 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, like, lte, notInArray, or, sum, type SQL } from "drizzle-orm";
 import type { LeadSearch } from "@/domain/leads/lead-search";
-import { emptyStatusTotals, itemsTotal, LeadConflictError, type Lead, type LeadItem, type LeadRepository } from "@/domain/leads/lead";
+import { emptyStatusTotals, itemsTotal, LeadConflictError, type DueCall, type Lead, type LeadItem, type LeadRepository } from "@/domain/leads/lead";
 import type { Database } from "../database";
-import { leadNotes, leadStatusChanges, leads } from "../schema";
+import { businesses, leadNotes, leadStatusChanges, leads } from "../schema";
 import { isUuid } from "./is-uuid";
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -121,6 +121,29 @@ export function createDrizzleLeadRepository(db: Database): LeadRepository {
       if (!isUuid(businessId) || !isUuid(noteId)) return;
       const ownLeads = db.select({ id: leads.id }).from(leads).where(eq(leads.businessId, businessId));
       await db.delete(leadNotes).where(and(eq(leadNotes.id, noteId), inArray(leadNotes.leadId, ownLeads)));
+    },
+
+    async listDueCallsByChat(dueBy) {
+      const rows = await db
+        .select({
+          chatId: businesses.telegramChatId,
+          leadId: leads.id,
+          customerName: leads.customerName,
+          phone: leads.phone,
+          followUpOn: leads.followUpOn,
+        })
+        .from(leads)
+        .innerJoin(businesses, eq(businesses.id, leads.businessId))
+        .where(and(isNotNull(businesses.telegramChatId), isDue(dueBy)))
+        .orderBy(asc(businesses.id), asc(leads.followUpOn), asc(leads.createdAt));
+
+      const byChat = new Map<string, DueCall[]>();
+      for (const { chatId, leadId, customerName, phone, followUpOn } of rows) {
+        // Both are non-null by the WHERE clause; the select types cannot know that.
+        if (!chatId || !followUpOn) continue;
+        byChat.set(chatId, [...(byChat.get(chatId) ?? []), { leadId, customerName, phone, followUpOn }]);
+      }
+      return [...byChat].map(([chatId, calls]) => ({ chatId, calls }));
     },
 
     async countDue(businessId, dueBy) {
