@@ -8,21 +8,23 @@ type PasswordFieldProps = {
   label?: string;
   hint?: string;
   error?: string;
+  // Several password fields on one page need their own name, which is also their id.
+  name?: string;
 };
 
-export function PasswordField({ autoComplete, label = "Password", hint, error }: PasswordFieldProps) {
+export function PasswordField({ autoComplete, label = "Password", hint, error, name = "password" }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
-  const describedBy = error ? "password-error" : hint ? "password-hint" : undefined;
+  const describedBy = error ? `${name}-error` : hint ? `${name}-hint` : undefined;
 
   return (
     <div className="flex flex-col gap-1.5 text-sm">
-      <label htmlFor="password" className="font-medium">
+      <label htmlFor={name} className="font-medium">
         {label}
       </label>
       <div className="relative">
         <input
-          id="password"
-          name="password"
+          id={name}
+          name={name}
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
           required
@@ -32,7 +34,7 @@ export function PasswordField({ autoComplete, label = "Password", hint, error }:
         />
         <button
           type="button"
-          aria-controls="password"
+          aria-controls={name}
           aria-pressed={visible}
           aria-label="Show password"
           onClick={() => setVisible((v) => !v)}
@@ -42,12 +44,12 @@ export function PasswordField({ autoComplete, label = "Password", hint, error }:
         </button>
       </div>
       {error ? (
-        <span id="password-error" className="animate-rise text-error">
+        <span id={`${name}-error`} className="animate-rise text-error">
           {error}
         </span>
       ) : (
         hint && (
-          <span id="password-hint" className="text-xs text-muted">
+          <span id={`${name}-hint`} className="text-xs text-muted">
             {hint}
           </span>
         )

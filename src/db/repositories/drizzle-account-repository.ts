@@ -60,6 +60,30 @@ export function createDrizzleAccountRepository(db: Database): AccountRepository 
       return row ?? null;
     },
 
+    async findUserById(userId) {
+      if (!isUuid(userId)) return null;
+      const [user] = await db
+        .select({ id: users.id, email: users.email, passwordHash: users.passwordHash })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+      return user ?? null;
+    },
+
+    async changeEmail(userId, email) {
+      if (!isUuid(userId)) return;
+      const [owner] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+      if (owner && owner.id !== userId) throw new EmailTakenError();
+      try {
+        await db.update(users).set({ email }).where(eq(users.id, userId));
+      } catch (error) {
+        // Another account took the email between the check and the update: the unique index decides.
+        const cause = error instanceof Error && "cause" in error ? error.cause : error;
+        if (typeof cause === "object" && cause !== null && "code" in cause && cause.code === "23505") throw new EmailTakenError();
+        throw error;
+      }
+    },
+
     async changePassword(userId, passwordHash) {
       await db.transaction(async (tx) => {
         await tx.update(users).set({ passwordHash }).where(eq(users.id, userId));

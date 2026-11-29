@@ -18,6 +18,8 @@ export const RATE_LIMITS = {
   passwordResetByEmail: { name: "password-reset:email", limit: 3, windowMs: 60 * MINUTE },
   leadByIp: { name: "lead:ip", limit: 10, windowMs: 60 * MINUTE },
   telegramLinkByBusiness: { name: "telegram-link:business", limit: 10, windowMs: 60 * MINUTE },
+  // Settings ask for the current password; this stops guessing it from a session left open.
+  accountChangeByUser: { name: "account-change:user", limit: 10, windowMs: 15 * MINUTE },
 } satisfies Record<string, RateLimitPolicy>;
 
 export async function consumeRateLimit(
