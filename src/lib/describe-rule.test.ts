@@ -10,6 +10,9 @@ describe("describeRule", () => {
     expect(describeRule({ kind: "per_hour", ratePerHour: 45_000, minimumHours: 3 })).toBe(
       `${formatMoney(45_000)} per hour, minimum 3 h`,
     );
+    expect(describeRule({ kind: "per_length", ratePerMetre: 2_500, minimumTotal: 6_000 })).toBe(
+      `${formatMoney(2_500)} per metre, minimum ${formatMoney(6_000)}`,
+    );
     expect(describeRule({ kind: "fixed", price: 80_000 })).toBe(`${formatMoney(80_000)} per item`);
   });
 

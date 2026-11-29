@@ -75,3 +75,10 @@ describe("validateSurcharge", () => {
     expect(() => validateService(service({ kind: "fixed", price: 1_000 }, options))).toThrow(PricingConfigError);
   });
 });
+
+describe("validateService with a per-length rule", () => {
+  it("accepts a rate with an optional minimum and rejects a zero rate", () => {
+    expect(() => validateService(service({ kind: "per_length", ratePerMetre: 2_500, minimumTotal: 6_000 }))).not.toThrow();
+    expect(() => validateService(service({ kind: "per_length", ratePerMetre: 0 }))).toThrow(PricingConfigError);
+  });
+});

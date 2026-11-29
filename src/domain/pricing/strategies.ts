@@ -2,7 +2,7 @@ import { QuoteInputError } from "./errors";
 import type { Money, PricingKind, PricingRule, QuoteInput } from "./types";
 
 export interface PricingStrategy {
-  // m², billable hours or items: what a per-rate choice is multiplied by.
+  // m², metres, billable hours or items: what a per-rate choice is multiplied by.
   units(input: QuoteInput): number;
   basePrice(input: QuoteInput): Money;
 }
@@ -11,6 +11,7 @@ type RuleOf<K extends PricingKind> = Extract<PricingRule, { kind: K }>;
 type InputOf<K extends PricingKind> = Extract<QuoteInput, { kind: K }>;
 
 const CM2_PER_SQM = 10_000;
+const CM_PER_METRE = 100;
 export const MAX_DIMENSION_CM = 10_000;
 export const MAX_QUANTITY = 1_000;
 export const MAX_HOURS = 1_000;
@@ -26,6 +27,19 @@ export function perAreaStrategy(rule: RuleOf<"per_area">): PricingStrategy {
   return {
     units,
     basePrice: (input) => Math.max(Math.round(units(input) * rule.ratePerSqm), rule.minimumTotal ?? 0),
+  };
+}
+
+export function perLengthStrategy(rule: RuleOf<"per_length">): PricingStrategy {
+  const units = (input: QuoteInput) => {
+    const { lengthCm, quantity } = expectInput(input, "per_length");
+    assertPositive(lengthCm, MAX_DIMENSION_CM, "lengthCm");
+    assertPositiveInteger(quantity, MAX_QUANTITY, "quantity");
+    return (lengthCm / CM_PER_METRE) * quantity;
+  };
+  return {
+    units,
+    basePrice: (input) => Math.max(Math.round(units(input) * rule.ratePerMetre), rule.minimumTotal ?? 0),
   };
 }
 

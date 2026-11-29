@@ -87,3 +87,24 @@ describe("input that does not match the rule", () => {
     expect(() => strategy.basePrice({ kind: "per_hour", hours: 2 })).toThrow(QuoteInputError);
   });
 });
+
+describe("per_length strategy", () => {
+  const rails = createPricingStrategy({ kind: "per_length", ratePerMetre: 2_500, minimumTotal: 6_000 });
+
+  it("multiplies the length in metres by rate and quantity", () => {
+    expect(rails.basePrice({ kind: "per_length", lengthCm: 350, quantity: 2 })).toBe(17_500);
+    expect(rails.units({ kind: "per_length", lengthCm: 350, quantity: 2 })).toBe(7);
+  });
+
+  it("applies the minimum total to short runs", () => {
+    expect(rails.basePrice({ kind: "per_length", lengthCm: 120, quantity: 1 })).toBe(6_000);
+  });
+
+  it.each([
+    { lengthCm: 0, quantity: 1 },
+    { lengthCm: MAX_DIMENSION_CM + 1, quantity: 1 },
+    { lengthCm: 100, quantity: 0.5 },
+  ])("rejects $lengthCm cm × $quantity", (input) => {
+    expect(() => rails.basePrice({ kind: "per_length", ...input })).toThrow(QuoteInputError);
+  });
+});

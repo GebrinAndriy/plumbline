@@ -7,6 +7,8 @@ export function describeRate(rule: PricingRule): string {
   switch (rule.kind) {
     case "per_area":
       return `${formatMoney(rule.ratePerSqm)} per m²`;
+    case "per_length":
+      return `${formatMoney(rule.ratePerMetre)} per metre`;
     case "per_hour":
       return `${formatMoney(rule.ratePerHour)} per hour`;
     case "fixed":
@@ -19,6 +21,7 @@ export function describeRate(rule: PricingRule): string {
 export function describeRule(rule: PricingRule): string {
   switch (rule.kind) {
     case "per_area":
+    case "per_length":
       return withMinimum(describeRate(rule), rule.minimumTotal && formatMoney(rule.minimumTotal));
     case "per_hour":
       return withMinimum(describeRate(rule), rule.minimumHours && `${rule.minimumHours} h`);
@@ -44,7 +47,7 @@ export function describeSurcharge(surcharge: Surcharge): string {
   }
 }
 
-export const UNIT_LABELS: Record<PricingKind, string> = { per_area: "per m²", per_hour: "per hour", fixed: "per item" };
+export const UNIT_LABELS: Record<PricingKind, string> = { per_area: "per m²", per_length: "per metre", per_hour: "per hour", fixed: "per item" };
 
 // "Included", "+€15 per m²" or "+€120": a choice adds to the rate or once to the order.
 export function describeChoice(option: ChoiceOption, kind: PricingKind): string {

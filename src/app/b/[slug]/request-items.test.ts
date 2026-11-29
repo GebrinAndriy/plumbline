@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Service } from "@/domain/pricing/types";
 import { EMPTY_FIELDS } from "./preview-quote";
-import { combinedQuote, isBlank, priceItem, toPayload, type ItemDraft } from "./request-items";
+import { combinedQuote, isBlank, priceItem, sizeSummary, toPayload, type ItemDraft } from "./request-items";
 
 const blinds: Service = { id: "s1", name: "Roller blinds", rule: { kind: "per_area", ratePerSqm: 5_000 }, surcharges: [] };
 const cleaning: Service = { id: "s2", name: "Cleaning", rule: { kind: "per_hour", ratePerHour: 3_000 }, surcharges: [] };
@@ -40,5 +40,12 @@ describe("request items", () => {
       surchargeIds: [],
       choices: {},
     });
+  });
+});
+
+describe("sizeSummary", () => {
+  it("shows the typed length with the metres and the number of pieces", () => {
+    const rails: Service = { id: "s3", name: "Curtain rail", rule: { kind: "per_length", ratePerMetre: 2_500 }, surcharges: [] };
+    expect(sizeSummary(rails, { ...EMPTY_FIELDS, lengthCm: "350", quantity: "2" }, "7 m")).toBe("350 cm · 7 m · 2 pcs");
   });
 });

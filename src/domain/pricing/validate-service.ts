@@ -65,6 +65,10 @@ function validateRule(rule: PricingRule): void {
       assertPrice(rule.ratePerSqm, "ratePerSqm");
       if (rule.minimumTotal !== undefined) assertPrice(rule.minimumTotal, "minimumTotal");
       return;
+    case "per_length":
+      assertPrice(rule.ratePerMetre, "ratePerMetre");
+      if (rule.minimumTotal !== undefined) assertPrice(rule.minimumTotal, "minimumTotal");
+      return;
     case "per_hour":
       assertPrice(rule.ratePerHour, "ratePerHour");
       if (rule.minimumHours !== undefined) {

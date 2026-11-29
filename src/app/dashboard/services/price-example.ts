@@ -5,6 +5,7 @@ import { serviceFormSchema } from "./service-form-schema";
 
 const SAMPLE_ORDERS: Record<PricingKind, QuoteInput> = {
   per_area: { kind: "per_area", widthCm: 200, heightCm: 150, quantity: 1 },
+  per_length: { kind: "per_length", lengthCm: 350, quantity: 1 },
   per_hour: { kind: "per_hour", hours: 3 },
   fixed: { kind: "fixed", quantity: 2 },
 };

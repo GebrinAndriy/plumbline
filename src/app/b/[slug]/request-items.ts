@@ -44,9 +44,11 @@ export function combinedQuote(items: readonly PricedItem[]): Quote | null {
   return priced.length > 0 ? receiptQuote(priced) : null;
 }
 
-// "200 × 150 cm · 3 m² · 2 pcs" for an area service; the receipt detail for the others.
+// "200 × 150 cm · 3 m² · 2 pcs" for a measured service; the receipt detail for the others.
 export function sizeSummary(service: Service, fields: QuoteFields, detail = ""): string {
-  if (service.rule.kind !== "per_area") return detail;
+  const { kind } = service.rule;
+  if (kind !== "per_area" && kind !== "per_length") return detail;
   const pieces = Number(fields.quantity) > 1 ? ` · ${fields.quantity} pcs` : "";
-  return `${fields.widthCm} × ${fields.heightCm} cm · ${detail}${pieces}`;
+  const size = kind === "per_area" ? `${fields.widthCm} × ${fields.heightCm}` : fields.lengthCm;
+  return `${size} cm · ${detail}${pieces}`;
 }

@@ -21,6 +21,7 @@ const quantity = decimalInput().pipe(
 
 const quoteInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("per_area"), widthCm: dimension, heightCm: dimension, quantity }),
+  z.object({ kind: z.literal("per_length"), lengthCm: dimension, quantity }),
   z.object({
     kind: z.literal("per_hour"),
     hours: decimalInput().pipe(
