@@ -5,6 +5,8 @@ import { AccentColorForm } from "../accent-color-form";
 import { ContactsForm } from "../contacts-form";
 import { LogoForm } from "../logo-form";
 import { TelegramSettings } from "../telegram-settings";
+import { getRepositories } from "@/db/get-repositories";
+import { AccountForm } from "./account-form";
 import { BusinessForm } from "./business-form";
 
 export default function SettingsPage() {
@@ -16,8 +18,9 @@ export default function SettingsPage() {
 }
 
 async function Settings() {
-  const { business } = await requireOwner();
+  const { business, userId } = await requireOwner();
   if (!business) return <p className="text-muted">This account has no business.</p>;
+  const user = await getRepositories().accounts.findUserById(userId);
 
   return (
     <>
@@ -34,6 +37,7 @@ async function Settings() {
         <div className="flex flex-col gap-6">
           <LogoForm logoUrl={business.logoUrl} uploadsEnabled={getImageStorage() !== null} />
           <AccentColorForm accentColor={business.accentColor} />
+          {user && <AccountForm email={user.email} />}
         </div>
       </div>
     </>

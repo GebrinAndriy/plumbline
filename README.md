@@ -338,6 +338,17 @@ for their business, so another owner can never take over a link that customers a
 business itself can take one back, which then stops redirecting. The move runs in one transaction
 with the row locked, and the unique index turns a race between two owners into "already taken".
 
+The Account card changes the sign-in email and password. Both ask for the current password, so a
+session left open on a shared computer cannot take the account over, and both are rate-limited per
+user, so that password cannot be guessed from such a session either. A new password ends every
+session (as the password reset does) and the device that changed it signs straight back in. The email
+is stored in its normal form and an email used by another account is refused, also when two requests
+race, through the unique index.
+
+Trade-off: the new email is not confirmed by a link. Resend can only send from a verified domain, and
+until one is set up a typo would lock the owner out instead of protecting them; the current password
+check is the guard for now.
+
 ### Own pages for missing addresses and errors
 A customer who follows an old or mistyped link lands on `app/not-found.tsx` instead of Next's default
 page. It serves unknown URLs and every `notFound()` call, such as a business address that no longer

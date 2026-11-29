@@ -28,6 +28,17 @@ const owner = {
 };
 
 describe("accounts", () => {
+  it("finds a user by id and changes their email, refusing one another account uses", async () => {
+    const { userId } = await accounts.createOwner(owner);
+    await accounts.createOwner({ ...owner, email: "taken@example.com", business: { slug: "other", name: "Other" } });
+
+    expect(await accounts.findUserById(userId)).toMatchObject({ email: "owner@example.com" });
+    await accounts.changeEmail(userId, "new@example.com");
+    expect(await accounts.findUserByEmail("new@example.com")).toMatchObject({ id: userId });
+    await expect(accounts.changeEmail(userId, "taken@example.com")).rejects.toThrow(EmailTakenError);
+    expect(await accounts.findUserById("not-a-uuid")).toBeNull();
+  });
+
   it("does not give a new owner an address another business used before", async () => {
     const { userId } = await accounts.createOwner(owner);
     const business = await accounts.findOwnedBusiness(userId);

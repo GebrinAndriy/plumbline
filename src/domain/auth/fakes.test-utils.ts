@@ -32,7 +32,19 @@ export function fakeAccounts(): AccountRepository & { owners: NewOwner[] } {
       owners.push(owner);
       return { userId: `user-${owners.length}` };
     },
+    async findUserById(userId) {
+      const index = Number(userId.replace("user-", "")) - 1;
+      return owners[index] ? { id: userId, ...owners[index] } : null;
+    },
+    async changeEmail(userId, email) {
+      const index = Number(userId.replace("user-", "")) - 1;
+      if (owners.some((o, i) => o.email === email && i !== index)) throw new EmailTakenError();
+      owners[index] = { ...owners[index], email };
+    },
     findOwnedBusiness: async () => null,
-    changePassword: async () => {},
+    async changePassword(userId, passwordHash) {
+      const index = Number(userId.replace("user-", "")) - 1;
+      owners[index] = { ...owners[index], passwordHash };
+    },
   };
 }
