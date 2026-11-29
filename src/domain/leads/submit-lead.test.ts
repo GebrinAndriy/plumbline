@@ -105,6 +105,7 @@ function fakeLeads(): LeadRepository & { saved: Lead[] } {
     listByBusiness: async () => [],
     summarizeByStatus: async () => emptyStatusTotals(),
     countDue: async () => 0,
+    listDueCallsByChat: async () => [],
     saveTransition: async () => {},
     findWithHistory: async () => null,
     addNote: async () => null,

@@ -225,6 +225,31 @@ describe("due follow-ups", () => {
   });
 });
 
+describe("listDueCallsByChat", () => {
+  it("groups due calls by Telegram chat and skips businesses without one", async () => {
+    const catalog = createDrizzleCatalogRepository(db);
+    const { lead: ciara } = await leads.create(makeLead({ customerName: "Ciara" }));
+    const { lead: niamh } = await leads.create(makeLead({ customerName: "Niamh" }));
+    await leads.create(makeLead({ customerName: "No day" }));
+    const businessId = ciara.businessId;
+    await leads.setFollowUp(businessId, ciara.id, "2026-11-29");
+    await leads.setFollowUp(businessId, niamh.id, "2026-11-27");
+
+    expect(await leads.listDueCallsByChat("2026-11-29")).toEqual([]);
+
+    await catalog.setTelegramChat(businessId, { id: "chat-1", name: null });
+    expect(await leads.listDueCallsByChat("2026-11-29")).toEqual([
+      {
+        chatId: "chat-1",
+        calls: [
+          { leadId: niamh.id, customerName: "Niamh", phone: "+353871234567", followUpOn: "2026-11-27" },
+          { leadId: ciara.id, customerName: "Ciara", phone: "+353871234567", followUpOn: "2026-11-29" },
+        ],
+      },
+    ]);
+  });
+});
+
 describe("setFollowUp", () => {
   it("sets and clears the follow-up day of one business's lead only", async () => {
     const { lead } = await leads.create(makeLead());

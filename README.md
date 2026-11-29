@@ -214,6 +214,16 @@ earlier, most overdue first, with the count on the tab, outlined in the accent w
 It replaces the status filter instead of combining with it, because the only effect of "due and
 quoted" would be hiding calls that are due; the search still works inside it.
 
+Every morning a second Vercel cron (`/api/cron/follow-ups`, 07:00 UTC, so 7:00 in Dublin in winter and
+8:00 in summer) sends each business with Telegram connected one message: the calls due today, overdue
+ones marked with their day, and a link to the Due today list. One query groups the due calls by chat,
+so the job does not ask the database once per business. A chat that fails (a blocked bot, a deleted
+group) is logged and skipped, and the list stops at 20 calls with "…and N more", because Telegram
+cuts a message at 4096 characters. It uses the same `CRON_SECRET` as the purge job.
+
+Trade-off: Vercel may run a cron twice, so on a rare day an owner can get the message twice; keeping a
+"sent today" record per chat would prevent it, at the cost of another table.
+
 Trade-off: messages sent before this change still link to `/dashboard#lead-<id>`, which finds the
 request only on the first page of the list.
 
