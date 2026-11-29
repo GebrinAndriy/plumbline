@@ -3,6 +3,7 @@ export type Money = number;
 
 export type PricingRule =
   | { kind: "per_area"; ratePerSqm: Money; minimumTotal?: Money }
+  | { kind: "per_length"; ratePerMetre: Money; minimumTotal?: Money }
   | { kind: "per_hour"; ratePerHour: Money; minimumHours?: number }
   | { kind: "fixed"; price: Money };
 
@@ -29,6 +30,7 @@ export type ChoiceSelection = Readonly<Record<string, string>>;
 
 export type QuoteInput =
   | { kind: "per_area"; widthCm: number; heightCm: number; quantity: number }
+  | { kind: "per_length"; lengthCm: number; quantity: number }
   | { kind: "per_hour"; hours: number }
   | { kind: "fixed"; quantity: number };
 

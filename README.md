@@ -11,7 +11,7 @@ and sends a request. The owner gets the request on the dashboard and in Telegram
 
 ## Features
 
-- **Public calculator** at `/b/<slug>`: three pricing models (per m², per hour, fixed per item), minimum
+- **Public calculator** at `/b/<slug>`: four pricing models (per m², per metre, per hour, fixed per item), minimum
   order, flat and percentage surcharges. The price is recalculated on the server before a lead is saved.
   The page shows the business's phone (a tap-to-call link) and address (with a map link).
 - **Leads**: duplicate submits are ignored (idempotency key), and each lead keeps a snapshot of the quote
@@ -95,9 +95,11 @@ needs yet. The symbol is the narrow one (`€`), because Node and browsers ship 
 different symbol on the server would break hydration.
 
 ### Pricing models as strategies
-Each pricing kind (per area, per hour, fixed) is a strategy behind one interface, and the rule is stored
-as a discriminated union in a `jsonb` column. A new pricing model is a new strategy, not a new branch in
-every function.
+Each pricing kind (per area, per metre, per hour, fixed) is a strategy behind one interface, and the rule
+is stored as a discriminated union in a `jsonb` column. A new pricing model is a new strategy, not a new
+branch in every function. Per metre (curtain rails, skirting, fencing) was added this way: a strategy,
+one case in each `switch`, and no migration, because the `jsonb` column takes the new rule as it is.
+Every `switch` ends in `assertNever`, so the compiler listed each place that still had to learn the new kind.
 
 Options (surcharges) live in a `jsonb` array on the service. Adding or removing one is a single
 `UPDATE` that changes the array in place (`surcharges || new_option`, or rebuilding it without one id),

@@ -5,11 +5,12 @@ import { MARKET } from "@/lib/market";
 
 const decimal = new Intl.NumberFormat(MARKET.locale, { maximumFractionDigits: 2 });
 const CM2_PER_SQM = 10_000;
+const CM_PER_METRE = 100;
 
 type InputOf<K extends QuoteInput["kind"]> = Extract<QuoteInput, { kind: K }>;
 
 export type QuoteExplanation = {
-  // Short detail for the receipt line: "3.36 m²", "3 h", "2 pcs".
+  // Short detail for the receipt line: "3.36 m²", "4.2 m", "3 h", "2 pcs".
   detail: string;
   // The arithmetic behind the base price, so the customer can check it.
   formula: string;
@@ -26,6 +27,17 @@ export function explainQuote(rule: PricingRule, input: QuoteInput, base: Money):
       const raised = Math.round(area * rule.ratePerSqm) < base;
       return {
         detail: `${decimal.format(area)} m²`,
+        formula: raised ? `${formula}, raised to the minimum order ${formatMoney(base)}` : `${formula} = ${formatMoney(base)}`,
+      };
+    }
+    case "per_length": {
+      const { lengthCm, quantity } = input as InputOf<"per_length">;
+      const metres = (lengthCm / CM_PER_METRE) * quantity;
+      const size = `${quantity > 1 ? `${quantity} × ` : ""}${lengthCm} cm`;
+      const formula = `${size} = ${decimal.format(metres)} m × ${formatMoney(rule.ratePerMetre)}`;
+      const raised = Math.round(metres * rule.ratePerMetre) < base;
+      return {
+        detail: `${decimal.format(metres)} m`,
         formula: raised ? `${formula}, raised to the minimum order ${formatMoney(base)}` : `${formula} = ${formatMoney(base)}`,
       };
     }

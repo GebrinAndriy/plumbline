@@ -42,10 +42,12 @@ describe("parseLeadForm", () => {
   });
 
   it("keeps only the fields of each item's pricing kind", () => {
-    const result = parseLeadForm(form({}, [blinds, withInput({ kind: "per_hour", hours: "3" })]));
+    const items = [blinds, withInput({ kind: "per_hour", hours: "3" }), withInput({ kind: "per_length", lengthCm: "350" })];
+    const result = parseLeadForm(form({}, items));
     expect(result.ok && result.request.items.map((item) => item.input)).toEqual([
       { kind: "per_area", widthCm: 150, heightCm: 200.5, quantity: 2 },
       { kind: "per_hour", hours: 3 },
+      { kind: "per_length", lengthCm: 350, quantity: 2 },
     ]);
   });
 

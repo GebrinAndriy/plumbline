@@ -6,6 +6,8 @@ import { serviceFormSchema } from "./service-form-schema";
 const rules: PricingRule[] = [
   { kind: "per_area", ratePerSqm: 120_050, minimumTotal: 150_000 },
   { kind: "per_area", ratePerSqm: 120_000 },
+  { kind: "per_length", ratePerMetre: 2_550, minimumTotal: 6_000 },
+  { kind: "per_length", ratePerMetre: 2_500 },
   { kind: "per_hour", ratePerHour: 45_000, minimumHours: 2.5 },
   { kind: "fixed", price: 80_001 },
 ];

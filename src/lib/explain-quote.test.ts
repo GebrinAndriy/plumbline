@@ -18,6 +18,17 @@ describe("explainQuote", () => {
     });
   });
 
+  it("shows the metres for a length and the minimum when it applies", () => {
+    const rails = { kind: "per_length", ratePerMetre: 2_500, minimumTotal: 6_000 } as const;
+    expect(explainQuote(rails, { kind: "per_length", lengthCm: 350, quantity: 2 }, 17_500)).toEqual({
+      detail: "7 m",
+      formula: "2 × 350 cm = 7 m × €25 = €175",
+    });
+    expect(explainQuote(rails, { kind: "per_length", lengthCm: 120, quantity: 1 }, 6_000).formula).toBe(
+      "120 cm = 1.2 m × €25, raised to the minimum order €60",
+    );
+  });
+
   it("bills at least the minimum hours", () => {
     const cleaning = { kind: "per_hour", ratePerHour: 3_000, minimumHours: 2 } as const;
     expect(explainQuote(cleaning, { kind: "per_hour", hours: 3 }, 9_000).formula).toBe("3 h × €30 = €90");

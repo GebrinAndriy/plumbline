@@ -49,6 +49,7 @@ export function ServiceForm({ action, initial, submitLabel, pendingLabel, onCanc
       <PricingKindPicker value={kind} onChange={setKind} />
       <div className="grid items-end gap-4 sm:grid-cols-2">
         {kind === "per_area" && [money("Price per m², €", "ratePerSqm"), money("Minimum order, €", "minimumTotal", true)]}
+        {kind === "per_length" && [money("Price per metre, €", "ratePerMetre"), money("Minimum order, €", "minimumTotal", true)]}
         {kind === "per_hour" && [money("Price per hour, €", "ratePerHour"), money("Minimum hours", "minimumHours", true)]}
         {kind === "fixed" && money("Price per item, €", "price")}
       </div>

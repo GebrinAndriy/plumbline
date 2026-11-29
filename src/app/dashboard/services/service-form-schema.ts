@@ -39,6 +39,7 @@ const name = z.string().trim().min(2, "Name must be at least 2 characters").max(
 
 const ruleSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("per_area"), ratePerSqm: price, minimumTotal: optionalPrice }),
+  z.object({ kind: z.literal("per_length"), ratePerMetre: price, minimumTotal: optionalPrice }),
   z.object({ kind: z.literal("per_hour"), ratePerHour: price, minimumHours: optionalHours }),
   z.object({ kind: z.literal("fixed"), price }),
 ]);

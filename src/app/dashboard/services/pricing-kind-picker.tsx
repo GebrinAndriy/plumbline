@@ -2,6 +2,7 @@ import type { PricingKind } from "@/domain/pricing/types";
 
 const KINDS: { kind: PricingKind; label: string; example: string }[] = [
   { kind: "per_area", label: "By area (m²)", example: "Blinds, curtains, flooring" },
+  { kind: "per_length", label: "By length (m)", example: "Curtain rails, skirting, fencing" },
   { kind: "per_hour", label: "By the hour", example: "Cleaning, repairs, moving" },
   { kind: "fixed", label: "Fixed price per item", example: "Assembly, mounting" },
 ];

@@ -12,7 +12,7 @@ type ServiceFieldsProps = {
   onChange: (name: keyof QuoteFields, value: string) => void;
 };
 
-export const STEP_TITLES = { per_area: "Size", per_hour: "Time", fixed: "Quantity" } as const;
+export const STEP_TITLES = { per_area: "Size", per_length: "Length", per_hour: "Time", fixed: "Quantity" } as const;
 
 export function ServiceFields({ rule, fields, errors, onChange }: ServiceFieldsProps) {
   const quantity = (label: string) => (
@@ -39,6 +39,24 @@ export function ServiceFields({ rule, fields, errors, onChange }: ServiceFieldsP
           </div>
           <p className="-mt-1 text-xs text-muted">
             Type the size or drag the tape. Arrow keys move it by 1 cm, Shift + arrow by 10 cm.
+          </p>
+          {quantity("Quantity")}
+        </>
+      );
+    case "per_length":
+      return (
+        <>
+          <MeasureInput
+            name="lengthCm"
+            label="Length, cm"
+            unit="cm"
+            ruler
+            value={fields.lengthCm}
+            error={errors.lengthCm}
+            onChange={(v) => onChange("lengthCm", v)}
+          />
+          <p className="-mt-1 text-xs text-muted">
+            Type the length or drag the tape. Arrow keys move it by 1 cm, Shift + arrow by 10 cm.
           </p>
           {quantity("Quantity")}
         </>

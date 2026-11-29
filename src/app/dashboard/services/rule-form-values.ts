@@ -12,6 +12,8 @@ export function ruleFormValues(rule: PricingRule): RuleFormValues {
   switch (rule.kind) {
     case "per_area":
       return { ratePerSqm: formatMoneyInput(rule.ratePerSqm), minimumTotal: optionalMoney(rule.minimumTotal) };
+    case "per_length":
+      return { ratePerMetre: formatMoneyInput(rule.ratePerMetre), minimumTotal: optionalMoney(rule.minimumTotal) };
     case "per_hour":
       return { ratePerHour: formatMoneyInput(rule.ratePerHour), minimumHours: rule.minimumHours?.toString() };
     case "fixed":
