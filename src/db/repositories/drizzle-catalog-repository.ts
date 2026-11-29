@@ -273,6 +273,20 @@ export function createDrizzleCatalogRepository(db: Database): CatalogRepository 
       const [row] = await db.insert(services).values({ businessId, name, rule, surcharges, choices }).returning();
       return toService(row);
     },
+
+    async addServicesIfEmpty(businessId, list) {
+      if (!isUuid(businessId)) return false;
+      for (const service of list) validateService({ id: "new", ...service });
+      // The business row lock makes a double click or a second tab wait, then see the services and stop.
+      return db.transaction(async (tx) => {
+        const [business] = await tx.select({ id: businesses.id }).from(businesses).where(eq(businesses.id, businessId)).for("update");
+        if (!business) return false;
+        const [existing] = await tx.select({ id: services.id }).from(services).where(eq(services.businessId, businessId)).limit(1);
+        if (existing) return false;
+        await tx.insert(services).values(list.map(({ name, rule, surcharges, choices = [] }) => ({ businessId, name, rule, surcharges, choices })));
+        return true;
+      });
+    },
   };
 }
 

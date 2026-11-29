@@ -269,6 +269,15 @@ form through the same Zod schema the server uses and prices it with `calculateQu
 is exactly what the calculator will charge. A price typo shows up as a strange total before it reaches
 a customer.
 
+### Starting from a template
+A new business with no services sees four ready sets (blinds and curtains, cleaning, handyman,
+painting) with prices, choice groups and options. The sets are plain data in `src/domain`, and a test
+runs every service through `validateService`, so a template cannot ship a price the engine would
+refuse. One click adds the whole set in one transaction. The transaction locks the business row and
+first checks that the business still has no services, so a double click or a second tab waits and then
+adds nothing, instead of creating the set twice. The prices are starting points: they show on the
+services page like any other service and are edited the same way.
+
 ### The page address is suggested from the business name
 A page address has to be plain latin, and business names often are not. While the owner types
 "Ó Briain Blinds", the address field fills in `o-briain-blinds`: accents are dropped through Unicode

@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { getRepositories } from "@/db/get-repositories";
+import { findTemplate } from "@/domain/catalog/service-templates";
 import { requireOwner } from "@/lib/auth/current-owner";
 import { toFieldErrors, type FieldErrors } from "@/lib/field-errors";
 import { serviceFormSchema } from "./service-form-schema";
@@ -53,5 +54,18 @@ export async function setServiceActiveAction(serviceId: string, isActive: boolea
   if (!business || !parsed.success) return;
 
   await getRepositories().catalog.setServiceActive(business.id, parsed.data.serviceId, parsed.data.isActive);
+  refresh();
+}
+
+const templateSchema = z.object({ templateId: z.string().max(40) });
+
+export async function applyTemplateAction(formData: FormData): Promise<void> {
+  const { business } = await requireOwner();
+  const parsed = templateSchema.safeParse(Object.fromEntries(formData));
+  const template = parsed.success ? findTemplate(parsed.data.templateId) : null;
+  if (!business || !template) return;
+
+  // False means services were added meanwhile (another tab); the refreshed page shows them either way.
+  await getRepositories().catalog.addServicesIfEmpty(business.id, template.services);
   refresh();
 }

@@ -45,6 +45,8 @@ export interface CatalogRepository {
   listActiveServices(businessId: string): Promise<Service[]>;
   findService(businessId: string, serviceId: string): Promise<Service | null>;
   createService(service: NewService): Promise<Service>;
+  /** Adds all of them at once, only while the business has no services; false when it already has some. */
+  addServicesIfEmpty(businessId: string, services: readonly Omit<Service, "id">[]): Promise<boolean>;
   listAllServices(businessId: string): Promise<ServiceListing[]>;
   setServiceActive(businessId: string, serviceId: string, isActive: boolean): Promise<void>;
   // False when the service does not exist or belongs to another business.
