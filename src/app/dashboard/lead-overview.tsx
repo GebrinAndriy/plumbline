@@ -25,31 +25,38 @@ export function LeadStats({ totals }: { totals: StatusTotals }) {
   );
 }
 
-type StatusFilterProps = { current?: LeadStatus; q?: string; totals: StatusTotals };
+type StatusFilterProps = { current?: LeadStatus; due?: boolean; dueCount: number; q?: string; totals: StatusTotals };
 
 // The counts are for all requests, not the search, so a search never hides how many are waiting.
-export function StatusFilter({ current, q, totals }: StatusFilterProps) {
+export function StatusFilter({ current, due, dueCount, q, totals }: StatusFilterProps) {
   const all = LEAD_STATUSES.reduce((sum, status) => sum + totals[status].count, 0);
   const tabs = [
-    { status: undefined, label: "All", count: all },
-    ...LEAD_STATUSES.map((status) => ({ status, label: statusLabel(status), count: totals[status].count })),
+    { key: "due", href: leadListHref({ due: true, q }), label: "Due today", count: dueCount, active: Boolean(due), urgent: dueCount > 0 },
+    { key: "all", href: leadListHref({ q }), label: "All", count: all, active: !due && !current, urgent: false },
+    ...LEAD_STATUSES.map((status) => ({
+      key: status,
+      href: leadListHref({ status, q }),
+      label: statusLabel(status),
+      count: totals[status].count,
+      active: !due && status === current,
+      urgent: false,
+    })),
   ];
   return (
     <nav aria-label="Filter by status" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
       <ul className="flex gap-1.5">
-        {tabs.map(({ status, label, count }) => {
-          const active = status === current;
+        {tabs.map(({ key, href, label, count, active, urgent }) => {
           return (
-            <li key={label}>
+            <li key={key}>
               <Link
-                href={leadListHref({ status, q })}
+                href={href}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
-                  active ? "border-ink bg-ink text-paper" : "border-control hover:border-ink"
+                  active ? "border-ink bg-ink text-paper" : urgent ? "border-accent text-accent-hover hover:bg-accent-soft" : "border-control hover:border-ink"
                 }`}
               >
                 {label}
-                <span className={`tabular-nums ${active ? "text-paper/70" : "text-muted"}`}>{count}</span>
+                <span className={`tabular-nums ${active ? "text-paper/70" : urgent ? "font-semibold" : "text-muted"}`}>{count}</span>
               </Link>
             </li>
           );

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, like, or, sum, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, like, lte, notInArray, or, sum, type SQL } from "drizzle-orm";
 import type { LeadSearch } from "@/domain/leads/lead-search";
 import { emptyStatusTotals, itemsTotal, LeadConflictError, type Lead, type LeadItem, type LeadRepository } from "@/domain/leads/lead";
 import type { Database } from "../database";
@@ -49,13 +49,14 @@ export function createDrizzleLeadRepository(db: Database): LeadRepository {
       const filters = [eq(leads.businessId, businessId)];
       if (options.status) filters.push(eq(leads.status, options.status));
       if (options.search) filters.push(matchesSearch(options.search));
+      if (options.dueBy) filters.push(isDue(options.dueBy));
 
       const rows = await db
         .select()
         .from(leads)
         .where(and(...filters))
         // The id breaks ties, so a page boundary never repeats or skips a lead.
-        .orderBy(desc(leads.createdAt), desc(leads.id))
+        .orderBy(...(options.dueBy ? [asc(leads.followUpOn)] : []), desc(leads.createdAt), desc(leads.id))
         .limit(limit)
         .offset(Math.max(0, options.offset ?? 0));
 
@@ -122,6 +123,12 @@ export function createDrizzleLeadRepository(db: Database): LeadRepository {
       await db.delete(leadNotes).where(and(eq(leadNotes.id, noteId), inArray(leadNotes.leadId, ownLeads)));
     },
 
+    async countDue(businessId, dueBy) {
+      if (!isUuid(businessId)) return 0;
+      const [row] = await db.select({ n: count() }).from(leads).where(and(eq(leads.businessId, businessId), isDue(dueBy)));
+      return row.n;
+    },
+
     async summarizeByStatus(businessId) {
       const totals = emptyStatusTotals();
       if (!isUuid(businessId)) return totals;
@@ -162,6 +169,11 @@ export function createDrizzleLeadRepository(db: Database): LeadRepository {
       });
     },
   };
+}
+
+// A won or lost request needs no call back, whatever day was set on it before.
+function isDue(day: string): SQL {
+  return and(isNotNull(leads.followUpOn), lte(leads.followUpOn, day), notInArray(leads.status, ["won", "lost"])) as SQL;
 }
 
 function matchesSearch({ text, phoneDigits }: LeadSearch): SQL {

@@ -202,6 +202,29 @@ describe("findWithHistory", () => {
   });
 });
 
+describe("due follow-ups", () => {
+  it("lists open leads due by a day, most overdue first, and counts them", async () => {
+    const { lead: overdue } = await leads.create(makeLead({ customerName: "Overdue" }));
+    const { lead: today } = await leads.create(makeLead({ customerName: "Today" }));
+    const { lead: later } = await leads.create(makeLead({ customerName: "Later" }));
+    const { lead: won } = await leads.create(makeLead({ customerName: "Won" }));
+    await leads.create(makeLead({ customerName: "No day" }));
+    const businessId = overdue.businessId;
+    await leads.setFollowUp(businessId, overdue.id, "2026-11-25");
+    await leads.setFollowUp(businessId, today.id, "2026-11-29");
+    await leads.setFollowUp(businessId, later.id, "2026-12-03");
+    await leads.setFollowUp(businessId, won.id, "2026-11-20");
+    for (const [from, to] of [["new", "contacted"], ["contacted", "quoted"], ["quoted", "won"]] as const) {
+      await leads.saveTransition(businessId, won.id, change(from, to));
+    }
+
+    const due = await leads.listByBusiness(businessId, { dueBy: "2026-11-29" });
+    expect(due.map((l) => l.customerName)).toEqual(["Overdue", "Today"]);
+    expect(await leads.countDue(businessId, "2026-11-29")).toBe(2);
+    expect(await leads.countDue(otherBusinessId, "2026-11-29")).toBe(0);
+  });
+});
+
 describe("setFollowUp", () => {
   it("sets and clears the follow-up day of one business's lead only", async () => {
     const { lead } = await leads.create(makeLead());

@@ -24,23 +24,25 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
 }
 
 async function OwnerDashboard({ query }: { query: LeadListQuery }) {
-  const { status, q, page } = query;
+  const { status, q, page, due } = query;
   const { business } = await requireOwner();
   if (!business) return <p className="text-muted">This account has no business.</p>;
 
   const { leads } = getRepositories();
-  const [totals, list] = await Promise.all([
+  const today = todayInMarket();
+  const [totals, dueCount, list] = await Promise.all([
     leads.summarizeByStatus(business.id),
+    leads.countDue(business.id, today),
     // One extra row tells whether an older page exists, without counting every match.
     leads.listByBusiness(business.id, {
-      status,
+      status: due ? undefined : status,
+      dueBy: due ? today : undefined,
       search: q ? parseLeadSearch(q) : undefined,
       limit: PAGE_SIZE + 1,
       offset: (page - 1) * PAGE_SIZE,
     }),
   ]);
   const shown = list.slice(0, PAGE_SIZE);
-  const today = todayInMarket();
 
   return (
     <>
@@ -50,8 +52,8 @@ async function OwnerDashboard({ query }: { query: LeadListQuery }) {
         <h2 id="requests-title" className="font-serif text-2xl font-medium">
           Requests
         </h2>
-        <StatusFilter current={status} q={q} totals={totals} />
-        <LeadSearch status={status} q={q} />
+        <StatusFilter current={status} due={due} dueCount={dueCount} q={q} totals={totals} />
+        <LeadSearch status={status} due={due} q={q} />
         {shown.length > 0 ? (
           <ul className="divide-y divide-rule overflow-hidden rounded-card border border-rule bg-field">
             {shown.map((lead) => (
@@ -86,18 +88,20 @@ function PageHeader({ business }: { business: Business }) {
 }
 
 function EmptyState({ query, slug }: { query: LeadListQuery; slug: string }) {
-  const { status, q, page } = query;
+  const { status, q, page, due } = query;
   return (
     <div className="flex flex-col gap-2 rounded-card border border-dashed border-rule bg-surface p-8 text-center">
       {page > 1 ? (
         <p className="text-muted">
           No more requests here.{" "}
-          <Link href={leadListHref({ status, q })} className="font-medium text-ink underline-offset-4 hover:underline">
+          <Link href={leadListHref({ status, q, due })} className="font-medium text-ink underline-offset-4 hover:underline">
             Back to the newest
           </Link>
         </p>
       ) : q ? (
         <p className="text-muted">No requests match “{q}”.</p>
+      ) : due ? (
+        <p className="text-muted">Nothing to call back today. Set a follow-up day on a request and it shows up here.</p>
       ) : status ? (
         <p className="text-muted">No requests with this status.</p>
       ) : (

@@ -209,6 +209,11 @@ the owner means a day, not an hour. "Today" is taken in Dublin (`MARKET.timeZone
 which runs in UTC on Vercel: in summer the two disagree for an hour each night. Once today is known,
 ISO days compare as text, so the domain needs no time zone code at all.
 
+"Due today" is the first tab of the list (`?due=1`): open requests whose follow-up day is today or
+earlier, most overdue first, with the count on the tab, outlined in the accent while anything is due.
+It replaces the status filter instead of combining with it, because the only effect of "due and
+quoted" would be hiding calls that are due; the search still works inside it.
+
 Trade-off: messages sent before this change still link to `/dashboard#lead-<id>`, which finds the
 request only on the first page of the list.
 
