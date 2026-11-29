@@ -47,6 +47,7 @@ function eventFor(telegramChatId: string | null): LeadEvent {
     address: null,
     accentColor: null,
     logoUrl: null,
+    questions: [],
   };
   return { type: "lead.created", lead, business };
 }

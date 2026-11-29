@@ -1,5 +1,6 @@
 import { and, asc, eq, lt, sql } from "drizzle-orm";
 import type { Business, CatalogRepository } from "@/domain/catalog/catalog";
+import { validateQuestions } from "@/domain/catalog/customer-question";
 import type { Service } from "@/domain/pricing/types";
 import {
   MAX_CHOICE_GROUPS,
@@ -95,6 +96,12 @@ export function createDrizzleCatalogRepository(db: Database): CatalogRepository 
     async setLogoUrl(businessId, url) {
       if (!isUuid(businessId)) return;
       await db.update(businesses).set({ logoUrl: url }).where(eq(businesses.id, businessId));
+    },
+
+    async setQuestions(businessId, questions) {
+      validateQuestions(questions);
+      if (!isUuid(businessId)) return;
+      await db.update(businesses).set({ questions: [...questions] }).where(eq(businesses.id, businessId));
     },
 
     async listActiveServices(businessId) {
@@ -301,6 +308,7 @@ function toBusiness(row: BusinessRow): Business {
     address: row.address,
     accentColor: row.accentColor,
     logoUrl: row.logoUrl,
+    questions: row.questions,
   };
 }
 

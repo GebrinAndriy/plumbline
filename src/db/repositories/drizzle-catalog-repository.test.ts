@@ -2,6 +2,7 @@ import type { ChoiceGroup } from "@/domain/pricing/types";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CatalogRepository } from "@/domain/catalog/catalog";
+import { InvalidQuestionsError } from "@/domain/catalog/customer-question";
 import { PricingConfigError } from "@/domain/pricing/errors";
 import type { Database } from "../database";
 import { services } from "../schema";
@@ -120,6 +121,18 @@ describe("businesses", () => {
 
     await catalog.setAccentColor(own.id, null);
     expect(await catalog.findBusinessBySlug("blinds-dublin")).toMatchObject({ accentColor: null });
+  });
+
+  it("stores the form questions of one business only and refuses an invalid list", async () => {
+    const own = await createBusiness();
+    const other = await createBusiness("other-business");
+    const questions = [{ id: "q1", label: "Your Eircode", required: true }];
+    await catalog.setQuestions(own.id, questions);
+
+    expect((await catalog.findBusinessBySlug("blinds-dublin"))?.questions).toEqual(questions);
+    expect((await catalog.findBusinessBySlug("other-business"))?.questions).toEqual([]);
+    await expect(catalog.setQuestions(own.id, [{ id: "q1", label: " ", required: false }])).rejects.toThrow(InvalidQuestionsError);
+    expect((await catalog.findBusinessBySlug("blinds-dublin"))?.questions).toEqual(questions);
   });
 
   it("sets and clears the logo of one business only", async () => {

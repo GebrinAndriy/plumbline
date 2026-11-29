@@ -52,6 +52,7 @@ export function createDrizzleAccountRepository(db: Database): AccountRepository 
           address: businesses.address,
           accentColor: businesses.accentColor,
           logoUrl: businesses.logoUrl,
+          questions: businesses.questions,
         })
         .from(businesses)
         .where(eq(businesses.ownerId, userId))

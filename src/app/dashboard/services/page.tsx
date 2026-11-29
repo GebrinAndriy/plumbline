@@ -4,6 +4,7 @@ import { getRepositories } from "@/db/get-repositories";
 import { requireOwner } from "@/lib/auth/current-owner";
 import { createServiceAction } from "./actions";
 import { ServiceCard } from "./service-card";
+import { QuestionsForm } from "./questions-form";
 import { ServiceForm } from "./service-form";
 import { TemplatePicker } from "./template-picker";
 
@@ -39,15 +40,18 @@ async function OwnerServices() {
         </Link>
       </div>
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
-        {services.length === 0 ? (
-          <TemplatePicker />
-        ) : (
-          <ul className="flex min-w-0 flex-col gap-4">
-            {services.map((service) => (
-              <ServiceCard key={service.id} service={service} />
-            ))}
-          </ul>
-        )}
+        <div className="flex min-w-0 flex-col gap-6">
+          {services.length === 0 ? (
+            <TemplatePicker />
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {services.map((service) => (
+                <ServiceCard key={service.id} service={service} />
+              ))}
+            </ul>
+          )}
+          <QuestionsForm questions={business.questions} />
+        </div>
         <section aria-labelledby="add-service-title" className="flex flex-col gap-5 rounded-card border border-rule bg-surface p-5 sm:p-6 lg:sticky lg:top-6">
           <h2 id="add-service-title" className="font-serif text-2xl font-medium">
             Add a service
