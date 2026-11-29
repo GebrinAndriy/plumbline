@@ -32,6 +32,9 @@ function fakeCatalog(): CatalogRepository {
     createService: async () => {
       throw new Error("not used");
     },
+    addServicesIfEmpty: async () => {
+      throw new Error("not used");
+    },
     setTelegramChat: async () => {
       throw new Error("not used");
     },

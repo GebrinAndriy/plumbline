@@ -5,6 +5,7 @@ import { requireOwner } from "@/lib/auth/current-owner";
 import { createServiceAction } from "./actions";
 import { ServiceCard } from "./service-card";
 import { ServiceForm } from "./service-form";
+import { TemplatePicker } from "./template-picker";
 
 export default function ServicesPage() {
   return (
@@ -39,10 +40,7 @@ async function OwnerServices() {
       </div>
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
         {services.length === 0 ? (
-          <div className="flex flex-col gap-2 rounded-card border border-dashed border-rule bg-surface p-8 text-center">
-            <p className="font-serif text-xl">No services yet</p>
-            <p className="text-muted">Add the first one so customers can get a price on your page.</p>
-          </div>
+          <TemplatePicker />
         ) : (
           <ul className="flex min-w-0 flex-col gap-4">
             {services.map((service) => (

@@ -430,3 +430,34 @@ describe("choice photos", () => {
     expect(await catalog.removeChoiceGroup(target.businessId, target.serviceId, "fabric")).toEqual([photo]);
   });
 });
+
+describe("addServicesIfEmpty", () => {
+  const set = [
+    { name: "Home cleaning", rule: { kind: "per_hour", ratePerHour: 3_200, minimumHours: 2 }, surcharges: [] },
+    { name: "Oven cleaning", rule: { kind: "fixed", price: 8_500 }, surcharges: [] },
+  ] as const satisfies Parameters<CatalogRepository["addServicesIfEmpty"]>[1];
+
+  it("adds the whole set to a business with no services", async () => {
+    const own = await createBusiness();
+    expect(await catalog.addServicesIfEmpty(own.id, set)).toBe(true);
+    expect((await catalog.listAllServices(own.id)).map((s) => [s.name, s.isActive])).toEqual([
+      ["Home cleaning", true],
+      ["Oven cleaning", true],
+    ]);
+  });
+
+  it("adds nothing once the business has a service, even when two tabs submit at once", async () => {
+    const own = await createBusiness();
+    const results = await Promise.all([catalog.addServicesIfEmpty(own.id, set), catalog.addServicesIfEmpty(own.id, set)]);
+    expect(results.sort()).toEqual([false, true]);
+    expect(await catalog.addServicesIfEmpty(own.id, set)).toBe(false);
+    expect(await catalog.listAllServices(own.id)).toHaveLength(2);
+  });
+
+  it("refuses an invalid service before writing any of the set", async () => {
+    const own = await createBusiness();
+    const broken = [...set, { name: "Broken", rule: { kind: "fixed" as const, price: 0 }, surcharges: [] }];
+    await expect(catalog.addServicesIfEmpty(own.id, broken)).rejects.toThrow(PricingConfigError);
+    expect(await catalog.listAllServices(own.id)).toHaveLength(0);
+  });
+});
