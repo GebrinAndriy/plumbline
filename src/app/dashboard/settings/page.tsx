@@ -8,6 +8,7 @@ import { TelegramSettings } from "../telegram-settings";
 import { getRepositories } from "@/db/get-repositories";
 import { AccountForm } from "./account-form";
 import { BusinessForm } from "./business-form";
+import { DeleteAccount } from "./delete-account";
 
 export default function SettingsPage() {
   return (
@@ -40,6 +41,7 @@ async function Settings() {
           {user && <AccountForm email={user.email} />}
         </div>
       </div>
+      <DeleteAccount businessName={business.name} />
     </>
   );
 }

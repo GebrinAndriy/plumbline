@@ -42,6 +42,12 @@ export function fakeAccounts(): AccountRepository & { owners: NewOwner[] } {
       owners[index] = { ...owners[index], email };
     },
     findOwnedBusiness: async () => null,
+    async deleteOwner(userId) {
+      const index = Number(userId.replace("user-", "")) - 1;
+      // Keeps positions stable so other fake ids still match; a deleted owner is an empty slot.
+      if (owners[index]) owners[index] = { email: "", passwordHash: "", business: { slug: "", name: "" } };
+      return { photos: ["https://blob.test/logo.png"] };
+    },
     async changePassword(userId, passwordHash) {
       const index = Number(userId.replace("user-", "")) - 1;
       owners[index] = { ...owners[index], passwordHash };

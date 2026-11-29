@@ -1,3 +1,4 @@
+import type { ImageStorage } from "../catalog/image-file";
 import { EmailTakenError, normalizeEmail, type AccountRepository, type PasswordHasher } from "./account";
 
 type Deps = { accounts: AccountRepository; hasher: PasswordHasher };
@@ -28,5 +29,15 @@ export async function changeAccountEmail(deps: Deps, userId: string, currentPass
 export async function changeAccountPassword(deps: Deps, userId: string, currentPassword: string, newPassword: string): Promise<AccountChangeResult> {
   if (!(await verifyCurrent(deps, userId, currentPassword))) return WRONG_PASSWORD;
   await deps.accounts.changePassword(userId, await deps.hasher.hash(newPassword));
+  return { ok: true };
+}
+
+// The database goes first: a file left behind costs a little storage, a row left pointing at a deleted
+// file would show a broken image. Files are removed one by one, so one failure does not stop the rest.
+export async function deleteAccount(deps: Deps & { storage: ImageStorage | null }, userId: string, currentPassword: string): Promise<AccountChangeResult> {
+  if (!(await verifyCurrent(deps, userId, currentPassword))) return WRONG_PASSWORD;
+  const { photos } = await deps.accounts.deleteOwner(userId);
+  const { storage } = deps;
+  if (storage) await Promise.all(photos.map((url) => storage.remove(url)));
   return { ok: true };
 }

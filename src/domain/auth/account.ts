@@ -30,6 +30,11 @@ export interface AccountRepository {
   /** Creates the user and their business atomically; throws EmailTakenError or SlugTakenError. */
   createOwner(owner: NewOwner): Promise<{ userId: string }>;
   findOwnedBusiness(userId: string): Promise<Business | null>;
+  /**
+   * Deletes the user and every business they own, with all of its services and requests. Returns the
+   * photo URLs those businesses used, so their files can be removed from storage afterwards.
+   */
+  deleteOwner(userId: string): Promise<{ photos: string[] }>;
   /** Also ends every session of the user, so a stolen session stops working. */
   changePassword(userId: string, passwordHash: string): Promise<void>;
 }
