@@ -6,7 +6,7 @@ import type { LeadStatus } from "@/domain/leads/lead-status";
 import { calculateQuote } from "@/domain/pricing/calculate-quote";
 import type { QuoteInput } from "@/domain/pricing/types";
 import type { Database } from "../database";
-import { leadStatusChanges, leads as leadsTable } from "../schema";
+import { leadNotes, leadStatusChanges, leads as leadsTable } from "../schema";
 import { createTestDb } from "../testing/create-test-db";
 import { createDrizzleCatalogRepository } from "./drizzle-catalog-repository";
 import { createDrizzleLeadRepository } from "./drizzle-lead-repository";
@@ -313,5 +313,22 @@ describe("summarizeByStatus", () => {
   it("returns zeros for another business", async () => {
     await leads.create(makeLead());
     expect(await leads.summarizeByStatus(otherBusinessId)).toEqual(emptyStatusTotals());
+  });
+});
+
+describe("deleteLead", () => {
+  it("removes the lead with its notes and history, and only for its own business", async () => {
+    const { lead } = await leads.create(makeLead());
+    await leads.addNote(lead.businessId, lead.id, "Call back on Friday", at);
+    await leads.saveTransition(lead.businessId, lead.id, change("new", "contacted"));
+
+    expect(await leads.deleteLead(otherBusinessId, lead.id)).toBe(false);
+    expect(await leads.findWithHistory(lead.businessId, lead.id)).not.toBeNull();
+
+    expect(await leads.deleteLead(lead.businessId, lead.id)).toBe(true);
+    expect(await leads.findWithHistory(lead.businessId, lead.id)).toBeNull();
+    expect(await historyOf(lead.id)).toEqual([]);
+    expect(await db.select().from(leadNotes).where(eq(leadNotes.leadId, lead.id))).toEqual([]);
+    expect(await leads.deleteLead(lead.businessId, lead.id)).toBe(false);
   });
 });

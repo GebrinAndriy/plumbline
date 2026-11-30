@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getRepositories } from "@/db/get-repositories";
 import { requireOwner } from "@/lib/auth/current-owner";
@@ -45,4 +46,13 @@ export async function setFollowUpAction(leadId: string, _previous: FollowUpFormS
   if (!saved) return { message: "This request no longer exists" };
   refresh();
   return {};
+}
+
+// A customer can ask for their data to be erased (GDPR art. 17); this is how the owner does it.
+export async function deleteLeadAction(leadId: string): Promise<void> {
+  const { business } = await requireOwner();
+  const id = z.uuid().safeParse(leadId);
+  if (!business || !id.success) return;
+  await getRepositories().leads.deleteLead(business.id, id.data);
+  redirect("/dashboard");
 }

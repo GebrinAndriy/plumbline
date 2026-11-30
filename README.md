@@ -229,6 +229,15 @@ Trade-off: Vercel may run a cron twice, so on a rare day an owner can get the me
 Trade-off: messages sent before this change still link to `/dashboard#lead-<id>`, which finds the
 request only on the first page of the list.
 
+### A request can be deleted for good
+Under GDPR the business owner is the controller of their customers' data, and a customer can ask for
+it to be erased (art. 17). The request page has a "Delete request" section: one click opens the
+confirmation, the second deletes the lead. Notes and status history go with it through
+`ON DELETE CASCADE`, so there is one `DELETE` and nothing is left behind. It is a hard delete on
+purpose: a "deleted" flag would keep the name and phone in the database, which is what the customer
+asked to remove. The delete is scoped by business id in the `WHERE`, so a guessed lead id from another
+business deletes nothing.
+
 ### Removing an option asks first
 Removing a paid option changes the price customers see, and there is no undo. The × button turns into
 an inline "Remove? / Keep" pair instead of a browser `confirm()` dialog: it matches the design, does
