@@ -238,6 +238,14 @@ purpose: a "deleted" flag would keep the name and phone in the database, which i
 asked to remove. The delete is scoped by business id in the `WHERE`, so a guessed lead id from another
 business deletes nothing.
 
+### Requests are kept for 24 months after the last activity
+GDPR asks not to keep personal data longer than needed (storage limitation). The daily purge job also
+deletes requests with no status change, note or follow-up day in the last 24 months
+(`LEAD_RETENTION_MONTHS`). It is one `DELETE … WHERE updated_at < cutoff AND NOT EXISTS (recent note)`,
+so a request the owner is still working on is never caught, even if its status has not changed. The
+cutoff goes back whole calendar months in UTC, and the owner is told about the rule next to the
+Delete request button.
+
 ### Removing an option asks first
 Removing a paid option changes the price customers see, and there is no undo. The × button turns into
 an inline "Remove? / Keep" pair instead of a browser `confirm()` dialog: it matches the design, does

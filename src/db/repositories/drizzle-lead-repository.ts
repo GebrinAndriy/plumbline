@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, isNotNull, like, lte, notInArray, or, sum, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, like, lt, lte, notExists, notInArray, or, sum, type SQL } from "drizzle-orm";
 import type { LeadSearch } from "@/domain/leads/lead-search";
 import { emptyStatusTotals, itemsTotal, LeadConflictError, type DueCall, type Lead, type LeadItem, type LeadRepository } from "@/domain/leads/lead";
 import type { Database } from "../database";
@@ -132,6 +132,25 @@ export function createDrizzleLeadRepository(db: Database): LeadRepository {
         .where(and(eq(leads.id, leadId), eq(leads.businessId, businessId)))
         .returning({ id: leads.id });
       return deleted.length > 0;
+    },
+
+    async deleteInactiveBefore(cutoff) {
+      const day = cutoff.toISOString().slice(0, 10);
+      const recentNote = db
+        .select({ id: leadNotes.id })
+        .from(leadNotes)
+        .where(and(eq(leadNotes.leadId, leads.id), gte(leadNotes.createdAt, cutoff)));
+      const deleted = await db
+        .delete(leads)
+        .where(
+          and(
+            lt(leads.updatedAt, cutoff),
+            or(isNull(leads.followUpOn), lt(leads.followUpOn, day)),
+            notExists(recentNote),
+          ),
+        )
+        .returning({ id: leads.id });
+      return deleted.length;
     },
 
     async listDueCallsByChat(dueBy) {

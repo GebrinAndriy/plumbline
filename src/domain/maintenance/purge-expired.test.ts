@@ -15,6 +15,7 @@ function setup() {
     passwordResets: { deleteExpired: recorder("passwordResets", 3) },
     telegramLinks: { deleteExpired: recorder("telegramLinks", 1) },
     rateLimits: { deleteWindowsStartedBefore: recorder("rateLimits", 7) },
+    leads: { deleteInactiveBefore: recorder("leads", 4) },
   };
   return { calls, deps };
 }
@@ -41,9 +42,17 @@ describe("purgeExpired", () => {
     }
   });
 
+  it("deletes requests nobody has touched for the retention period", async () => {
+    const { calls, deps } = setup();
+
+    await purgeExpired(deps, now);
+
+    expect(calls.leads).toEqual(new Date("2024-11-15T03:00:00Z"));
+  });
+
   it("reports how many rows were deleted", async () => {
     const { deps } = setup();
 
-    expect(await purgeExpired(deps, now)).toEqual({ sessions: 2, passwordResets: 3, telegramLinks: 1, rateLimits: 7 });
+    expect(await purgeExpired(deps, now)).toEqual({ sessions: 2, passwordResets: 3, telegramLinks: 1, rateLimits: 7, leads: 4 });
   });
 });

@@ -6,6 +6,15 @@ import { LEAD_STATUSES, type LeadStatus } from "./lead-status";
 
 export const MAX_LEAD_ITEMS = 10;
 
+// GDPR storage limitation: a request nobody has touched for this long is deleted.
+export const LEAD_RETENTION_MONTHS = 24;
+
+export function leadRetentionCutoff(now: Date): Date {
+  const cutoff = new Date(now);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - LEAD_RETENTION_MONTHS);
+  return cutoff;
+}
+
 // One line of a request: a service, what the customer entered for it and the price quoted for it.
 export type LeadItem = {
   // Null once the service is deleted; the name and quote stay as the customer saw them.
@@ -82,6 +91,8 @@ export interface LeadRepository {
   removeNote(businessId: string, noteId: string): Promise<void>;
   /** Removes the lead with its notes and history for good; false when it is not this business's lead. */
   deleteLead(businessId: string, leadId: string): Promise<boolean>;
+  /** Deletes leads with no status change, note or follow-up day after the cutoff; returns how many. */
+  deleteInactiveBefore(cutoff: Date): Promise<number>;
   /** False when the lead does not exist or belongs to another business. */
   setFollowUp(businessId: string, leadId: string, on: CalendarDay | null): Promise<boolean>;
   /** For every business with Telegram connected and something due: its chat and the calls, most overdue first. */
