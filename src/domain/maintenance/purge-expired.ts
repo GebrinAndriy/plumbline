@@ -1,5 +1,6 @@
 import type { PasswordResetRepository } from "../auth/password-reset";
 import type { SessionRepository } from "../auth/session";
+import { leadRetentionCutoff, type LeadRepository } from "../leads/lead";
 import { RATE_LIMITS, type RateLimitStore } from "../rate-limit/rate-limit";
 import type { TelegramLinkRepository } from "../telegram/telegram-link";
 
@@ -8,6 +9,7 @@ type PurgeDeps = {
   passwordResets: Pick<PasswordResetRepository, "deleteExpired">;
   telegramLinks: Pick<TelegramLinkRepository, "deleteExpired">;
   rateLimits: Pick<RateLimitStore, "deleteWindowsStartedBefore">;
+  leads: Pick<LeadRepository, "deleteInactiveBefore">;
 };
 
 export type PurgeReport = {
@@ -15,6 +17,7 @@ export type PurgeReport = {
   passwordResets: number;
   telegramLinks: number;
   rateLimits: number;
+  leads: number;
 };
 
 // A row's policy is not stored, so it is kept until even the longest window has ended.
@@ -30,5 +33,6 @@ export async function purgeExpired(deps: PurgeDeps, now: Date): Promise<PurgeRep
     rateLimits: await deps.rateLimits.deleteWindowsStartedBefore(
       new Date(now.getTime() - RATE_LIMIT_RETENTION_MS),
     ),
+    leads: await deps.leads.deleteInactiveBefore(leadRetentionCutoff(now)),
   };
 }

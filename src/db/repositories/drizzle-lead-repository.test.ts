@@ -332,3 +332,32 @@ describe("deleteLead", () => {
     expect(await leads.deleteLead(lead.businessId, lead.id)).toBe(false);
   });
 });
+
+describe("deleteInactiveBefore", () => {
+  const cutoff = new Date("2024-11-30T00:00:00Z");
+  const old = new Date("2024-06-01T10:00:00Z");
+  const recent = new Date("2025-03-01T10:00:00Z");
+
+  async function oldLead(name: string) {
+    const { lead } = await leads.create(makeLead({ customerName: name }));
+    await db.update(leadsTable).set({ createdAt: old, updatedAt: old }).where(eq(leadsTable.id, lead.id));
+    return lead;
+  }
+
+  it("deletes only leads with no status change, note or follow-up day after the cutoff", async () => {
+    const untouched = await oldLead("Untouched");
+    const statusChanged = await oldLead("Status changed");
+    await db.update(leadsTable).set({ updatedAt: recent }).where(eq(leadsTable.id, statusChanged.id));
+    const noted = await oldLead("Noted");
+    await leads.addNote(noted.businessId, noted.id, "Still interested", recent);
+    const followUp = await oldLead("Follow up");
+    await db.update(leadsTable).set({ followUpOn: "2025-01-10" }).where(eq(leadsTable.id, followUp.id));
+    const oldNoteOnly = await oldLead("Old note");
+    await leads.addNote(oldNoteOnly.businessId, oldNoteOnly.id, "Called once", old);
+    await leads.create(makeLead({ customerName: "New" }));
+
+    expect(await leads.deleteInactiveBefore(cutoff)).toBe(2);
+    const left = (await leads.listByBusiness(untouched.businessId)).map((lead) => lead.customerName).sort();
+    expect(left).toEqual(["Follow up", "New", "Noted", "Status changed"]);
+  });
+});

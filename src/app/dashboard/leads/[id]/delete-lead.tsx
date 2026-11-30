@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
+import { LEAD_RETENTION_MONTHS } from "@/domain/leads/lead";
 
 export function DeleteLead({ customerName, action }: { customerName: string; action: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
@@ -13,6 +14,9 @@ export function DeleteLead({ customerName, action }: { customerName: string; act
       <p className="text-sm text-muted">
         Removes {customerName}&apos;s name, phone, answers, notes and history for good. Use it when the customer asks you to erase
         their data. It cannot be undone.
+      </p>
+      <p className="text-sm text-muted">
+        Requests with no status change, note or follow-up for {LEAD_RETENTION_MONTHS} months are deleted automatically.
       </p>
       {!open ? (
         <button

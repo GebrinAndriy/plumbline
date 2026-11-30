@@ -118,6 +118,7 @@ function fakeLeads(): LeadRepository & { saved: Lead[] } {
     addNote: async () => null,
     removeNote: async () => {},
     deleteLead: async () => false,
+    deleteInactiveBefore: async () => 0,
     setFollowUp: async () => false,
   };
 }
