@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { inputClass } from "@/components/field";
 import { primaryButtonClass } from "@/components/primary-button";
 import { useFormSubmit } from "@/components/use-form-submit";
+import type { CustomerQuestion } from "@/domain/catalog/customer-question";
 import type { ChoiceSelection, Service } from "@/domain/pricing/types";
 import { describeRule } from "@/lib/describe-rule";
 import { formatMoney } from "@/lib/format-money";
@@ -22,7 +23,7 @@ import { RequestSent } from "./request-sent";
 import { STEP_TITLES, ServiceFields } from "./service-fields";
 import { SurchargeOptions } from "./surcharge-options";
 
-type QuoteFormProps = { businessName: string; businessSlug: string; services: Service[] };
+type QuoteFormProps = { businessName: string; businessSlug: string; services: Service[]; questions: CustomerQuestion[] };
 
 const IDLE: LeadFormState = { status: "idle" };
 
@@ -32,7 +33,7 @@ export function QuoteForm(props: QuoteFormProps) {
   return <QuoteRequest key={attempt} {...props} onReset={() => setAttempt((n) => n + 1)} />;
 }
 
-function QuoteRequest({ businessName, businessSlug, services, onReset }: QuoteFormProps & { onReset: () => void }) {
+function QuoteRequest({ businessName, businessSlug, services, questions, onReset }: QuoteFormProps & { onReset: () => void }) {
   const [serviceId, setServiceId] = useState(services[0].id);
   const [fields, setFields] = useState<QuoteFields>(EMPTY_FIELDS);
   const [surchargeIds, setSurchargeIds] = useState<string[]>([]);
@@ -225,7 +226,7 @@ function QuoteRequest({ businessName, businessSlug, services, onReset }: QuoteFo
 
           {sending.length < MAX_LEAD_ITEMS && <AddItemButton disabled={!quote} onClick={addItem} />}
 
-          <ContactStep number={step(hasOptions ? 4 : 3)} contact={contact} errors={errors} onChange={updateContact} />
+          <ContactStep number={step(hasOptions ? 4 : 3)} contact={contact} questions={questions} errors={errors} onChange={updateContact} onAnswerEdited={markEdited} />
 
           <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
 

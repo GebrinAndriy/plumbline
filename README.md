@@ -322,6 +322,12 @@ or repeated one gets a fresh `randomUUID()` on the server, and a row left blank 
 is added with a constant default (`'[]'`), which Postgres stores in the catalog instead of rewriting
 the table, so the migration is instant on a live database.
 
+The customer sees the questions next to their contacts, as fields named `answer.<question id>`. The
+server checks the answers against the questions the business asks now, not against what the browser
+sent: an answer to a removed question is dropped, a missing required one is refused and pointed at its
+field. A lead keeps each answer with the question text as it was asked (`leads.answers`, `jsonb`), so
+renaming or removing a question later does not change old requests.
+
 ### Each business picks its accent colour
 The owner picks a brand colour in the dashboard, from nine presets, the colour picker or a hex code.
 The public page sets `--color-accent`, `--color-accent-hover` and `--color-accent-soft` inline on its

@@ -69,7 +69,7 @@ async function BusinessQuote({ slug }: { slug: string }) {
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-8 sm:py-14">
         {services.length > 0 ? (
-          <QuoteForm businessName={business.name} businessSlug={business.slug} services={services} />
+          <QuoteForm businessName={business.name} businessSlug={business.slug} services={services} questions={business.questions} />
         ) : (
           <p className="text-muted">This business has no services yet.</p>
         )}

@@ -66,6 +66,13 @@ describe("create", () => {
     expect(await leads.listByBusiness(lead.businessId)).toEqual([lead]);
   });
 
+  it("keeps the customer's answers, and an empty list when there were none", async () => {
+    const answers = [{ question: "Your Eircode", answer: "D02 R590" }];
+    const { lead } = await leads.create(makeLead({ answers }));
+    expect((await leads.findWithHistory(lead.businessId, lead.id))?.lead.answers).toEqual(answers);
+    expect((await leads.create(makeLead())).lead.answers).toEqual([]);
+  });
+
   it("keeps several items and their sum, and fills the old columns for older deployments", async () => {
     const second = { ...item, quote: { ...item.quote, total: 20_000 } };
     const { lead } = await leads.create(makeLead({ items: [item, second] }));

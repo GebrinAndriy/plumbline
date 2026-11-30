@@ -99,6 +99,7 @@ function fakeLeads(): LeadRepository & { saved: Lead[] } {
         ...draft,
         id: `lead-${saved.length + 1}`,
         comment: draft.comment ?? null,
+        answers: draft.answers ?? [],
         total: itemsTotal(draft.items),
         status: "new",
         followUpOn: null,
@@ -239,5 +240,27 @@ describe("submitLead", () => {
 
     expect(result).toMatchObject({ ok: false, reason: "invalid_input" });
     expect(deps.leads.saved).toHaveLength(0);
+  });
+
+  describe("with questions on the form", () => {
+    const questions = [
+      { id: "eircode", label: "Your Eircode", required: true },
+      { id: "day", label: "Best day for a visit", required: false },
+    ];
+    beforeEach(() => {
+      const catalog = fakeCatalog();
+      deps.catalog = { ...catalog, findBusinessBySlug: async (slug) => ((await catalog.findBusinessBySlug(slug)) ? { ...blinds, questions } : null) };
+    });
+
+    it("saves the answers with the question as it was asked", async () => {
+      await submitLead(deps, "blinds", { ...request(), answers: { eircode: " D02 R590 ", day: "", stale: "x" } });
+      expect(deps.leads.saved[0].answers).toEqual([{ question: "Your Eircode", answer: "D02 R590" }]);
+    });
+
+    it("points a missing required answer at its field and saves nothing", async () => {
+      const result = await submitLead(deps, "blinds", { ...request(), answers: { day: "Friday" } });
+      expect(result).toEqual({ ok: false, reason: "invalid_input", message: "Please answer this question", field: "answer.eircode" });
+      expect(deps.leads.saved).toHaveLength(0);
+    });
   });
 });

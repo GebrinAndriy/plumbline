@@ -44,7 +44,9 @@ export async function submitLeadAction(
     if (!result.ok) {
       // The owner may have changed the service meanwhile; reload it so the form shows what is offered now.
       refresh();
-      return { status: "error", message: result.message, fieldErrors: {} };
+      return result.field
+        ? { status: "error", fieldErrors: { [result.field]: result.message } }
+        : { status: "error", message: result.message, fieldErrors: {} };
     }
     return { status: "sent", total: result.total };
   } catch (error) {

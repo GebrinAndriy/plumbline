@@ -32,6 +32,7 @@ const lead = {
   customerName: "Aoife",
   phone: "+353871234567",
   comment: "After 6 pm, please",
+  answers: [],
   items: [blinds],
   total: 22_320,
 } as unknown as Lead;
@@ -87,6 +88,12 @@ describe("leadMessage", () => {
       `• Cleaning · 3 h — ${formatMoney(9_000)}`,
       `Total: ${formatMoney(31_320)}`,
     ]);
+  });
+
+  it("adds each answer on its own line before the comment", () => {
+    const answered = { ...lead, answers: [{ question: "Your Eircode", answer: "D02 R590" }] } as Lead;
+    const lines = leadMessage(answered, leadUrl(ORIGIN, lead.id)).split("\n");
+    expect(lines.slice(5, 8)).toEqual([`Total: ${formatMoney(22_320)}`, "Your Eircode: D02 R590", "Comment: After 6 pm, please"]);
   });
 
   it("leaves out the comment line when there is none", () => {

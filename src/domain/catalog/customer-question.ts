@@ -18,3 +18,24 @@ export function validateQuestions(questions: readonly CustomerQuestion[]): void 
     }
   }
 }
+
+export const MAX_ANSWER_LENGTH = 300;
+
+// The label is copied, so a question renamed or removed later does not change what the customer answered.
+export type LeadAnswer = { question: string; answer: string };
+
+export const answerField = (questionId: string) => `answer.${questionId}`;
+
+export type CollectedAnswers = { ok: true; answers: LeadAnswer[] } | { ok: false; questionId: string; message: string };
+
+// Answers to questions the business no longer asks are dropped; a blank optional one is left out.
+export function collectAnswers(questions: readonly CustomerQuestion[], given: Readonly<Record<string, string>>): CollectedAnswers {
+  const answers: LeadAnswer[] = [];
+  for (const { id, label, required } of questions) {
+    const answer = Object.hasOwn(given, id) ? given[id].trim() : "";
+    if (answer.length > MAX_ANSWER_LENGTH) return { ok: false, questionId: id, message: `At most ${MAX_ANSWER_LENGTH} characters` };
+    if (answer) answers.push({ question: label, answer });
+    else if (required) return { ok: false, questionId: id, message: "Please answer this question" };
+  }
+  return { ok: true, answers };
+}
