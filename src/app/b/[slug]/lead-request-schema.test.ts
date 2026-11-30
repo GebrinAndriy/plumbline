@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_ANSWER_LENGTH } from "@/domain/catalog/customer-question";
 import { MAX_LEAD_ITEMS } from "@/domain/leads/lead";
 import { parseLeadForm, type ItemPayload } from "./lead-request-schema";
 
@@ -29,6 +30,7 @@ describe("parseLeadForm", () => {
         idempotencyKey,
         customerName: "Aoife",
         phone: "+353871234567",
+        answers: {},
         items: [
           {
             serviceId,
@@ -49,6 +51,14 @@ describe("parseLeadForm", () => {
       { kind: "per_hour", hours: 3 },
       { kind: "per_length", lengthCm: 350, quantity: 2 },
     ]);
+  });
+
+  it("collects the answers by question id and points a too long one at its field", () => {
+    const ok = parseLeadForm(form({ "answer.eircode": "D02 R590", "answer.day": "Friday" }));
+    expect(ok.ok && ok.request.answers).toEqual({ eircode: "D02 R590", day: "Friday" });
+
+    const long = parseLeadForm(form({ "answer.eircode": "x".repeat(MAX_ANSWER_LENGTH + 1) }));
+    expect(!long.ok && long.fieldErrors["answer.eircode"]).toBe(`At most ${MAX_ANSWER_LENGTH} characters`);
   });
 
   it("drops an empty comment", () => {

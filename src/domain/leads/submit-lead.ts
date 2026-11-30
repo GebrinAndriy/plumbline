@@ -1,4 +1,5 @@
 import type { CatalogRepository } from "../catalog/catalog";
+import { answerField, collectAnswers } from "../catalog/customer-question";
 import { calculateQuote } from "../pricing/calculate-quote";
 import { QuoteInputError } from "../pricing/errors";
 import type { Money, QuoteInput } from "../pricing/types";
@@ -16,13 +17,15 @@ export type LeadRequest = {
   customerName: string;
   phone: string;
   comment?: string;
+  // Question id → the customer's answer.
+  answers?: Record<string, string>;
   items: LeadItemRequest[];
   idempotencyKey: string;
 };
 
 export type SubmitLeadResult =
   | { ok: true; leadId: string; total: Money }
-  | { ok: false; reason: "not_found" | "invalid_input"; message: string };
+  | { ok: false; reason: "not_found" | "invalid_input"; message: string; field?: string };
 
 type Deps = {
   catalog: CatalogRepository;
@@ -40,6 +43,9 @@ export async function submitLead(
   }
   const business = (await catalog.findBusinessBySlug(businessSlug)) ?? (await findMovedBusiness(catalog, businessSlug));
   if (!business) return { ok: false, reason: "not_found", message: "This service is no longer available" };
+
+  const collected = collectAnswers(business.questions, request.answers ?? {});
+  if (!collected.ok) return { ok: false, reason: "invalid_input", message: collected.message, field: answerField(collected.questionId) };
 
   const items: LeadItem[] = [];
   for (const [index, item] of request.items.entries()) {
@@ -62,6 +68,7 @@ export async function submitLead(
     customerName: request.customerName,
     phone: request.phone,
     comment: request.comment,
+    answers: collected.answers,
     items,
     idempotencyKey: request.idempotencyKey,
   });

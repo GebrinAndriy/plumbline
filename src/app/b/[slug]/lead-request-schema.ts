@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_ANSWER_LENGTH, MAX_QUESTIONS } from "@/domain/catalog/customer-question";
 import { MAX_LEAD_ITEMS } from "@/domain/leads/lead";
 import type { LeadRequest } from "@/domain/leads/submit-lead";
 import { MAX_DIMENSION_CM, MAX_HOURS, MAX_QUANTITY } from "@/domain/pricing/strategies";
@@ -7,6 +8,7 @@ import { decimalInput } from "@/lib/parse-number";
 import { phoneSchema } from "@/lib/phone-schema";
 
 export const CHOICE_PREFIX = "choice.";
+const ANSWER_PREFIX = "answer.";
 
 const dimension = decimalInput().pipe(
   z
@@ -58,6 +60,10 @@ const leadRequestSchema = z.object({
     .max(1000, "Comment is too long")
     .transform((value) => value || undefined)
     .optional(),
+  // Which questions are asked, and which are required, is checked against the business on the server.
+  answers: z
+    .record(z.string().max(64), z.string().max(MAX_ANSWER_LENGTH, `At most ${MAX_ANSWER_LENGTH} characters`))
+    .refine((a) => Object.keys(a).length <= MAX_QUESTIONS, "Too many answers"),
   items: itemsField.pipe(
     z.array(itemSchema).min(1, "Add at least one item").max(MAX_LEAD_ITEMS, `At most ${MAX_LEAD_ITEMS} items in one request`),
   ),
@@ -83,6 +89,7 @@ export function parseLeadForm(formData: FormData): ParsedLeadForm {
     customerName: text("customerName"),
     phone: text("phone"),
     comment: text("comment"),
+    answers: answersOf(formData),
     items: text("items"),
     idempotencyKey: text("idempotencyKey"),
   });
@@ -93,9 +100,20 @@ export function parseLeadForm(formData: FormData): ParsedLeadForm {
   const count = Array.isArray(sent) ? sent.length : 0;
   const earlier = result.error.issues.find((issue) => issue.path[0] === "items" && typeof issue.path[1] === "number" && issue.path[1] < count - 1);
   const fieldErrors = toFieldErrors(result.error);
+  for (const issue of result.error.issues) {
+    if (issue.path[0] === "answers" && issue.path.length > 1) fieldErrors[ANSWER_PREFIX + String(issue.path[1])] ??= issue.message;
+  }
   return earlier
     ? { ok: false, fieldErrors: {}, message: `Item ${Number(earlier.path[1]) + 1} needs a fix: edit it and send again` }
     : { ok: false, fieldErrors };
+}
+
+function answersOf(formData: FormData): Record<string, string> {
+  const answers: Record<string, string> = {};
+  for (const [name, value] of formData) {
+    if (name.startsWith(ANSWER_PREFIX) && typeof value === "string") answers[name.slice(ANSWER_PREFIX.length)] = value;
+  }
+  return answers;
 }
 
 function safeJson(value: FormDataEntryValue | null): unknown {

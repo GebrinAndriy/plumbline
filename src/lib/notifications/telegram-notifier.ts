@@ -18,6 +18,7 @@ export function leadMessage(lead: Lead, url: string): string {
     formatPhone(lead.phone),
     ...lead.items.map((item) => (several ? `• ${describeLeadItem(item)} — ${formatMoney(item.quote.total)}` : describeLeadItem(item))),
     `Total: ${formatMoney(lead.total)}`,
+    ...lead.answers.map(({ question, answer }) => `${question}: ${answer}`),
     lead.comment && `Comment: ${lead.comment}`,
     "",
     `Open the request: ${url}`,

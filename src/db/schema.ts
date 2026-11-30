@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { LEAD_STATUSES } from "../domain/leads/lead-status";
 import type { LeadItem } from "../domain/leads/lead";
-import type { CustomerQuestion } from "../domain/catalog/customer-question";
+import type { CustomerQuestion, LeadAnswer } from "../domain/catalog/customer-question";
 import type { ChoiceGroup, PricingRule, Quote, QuoteInput, Surcharge } from "../domain/pricing/types";
 
 export const leadStatus = pgEnum("lead_status", LEAD_STATUSES);
@@ -109,6 +109,7 @@ export const leads = pgTable(
     customerName: text("customer_name").notNull(),
     phone: text("phone").notNull(),
     comment: text("comment"),
+    answers: jsonb("answers").$type<LeadAnswer[]>().notNull().default([]),
     input: jsonb("input").$type<QuoteInput>().notNull(),
     // Snapshot of the price the customer saw, so later price changes do not rewrite old leads.
     quote: jsonb("quote").$type<Quote>().notNull(),

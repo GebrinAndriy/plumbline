@@ -80,6 +80,21 @@ async function LeadDetails({ id }: { id: string }) {
           />
         </aside>
         <div className="flex min-w-0 flex-col gap-8 lg:col-start-1">
+          {lead.answers.length > 0 && (
+            <section aria-labelledby="answers-title" className="flex flex-col gap-3">
+              <h2 id="answers-title" className="font-serif text-xl font-medium">
+                Answers
+              </h2>
+              <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+                {lead.answers.map(({ question, answer }, index) => (
+                  <div key={index} className="contents">
+                    <dt className="text-muted">{question}</dt>
+                    <dd className="break-words font-medium">{answer}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
           {lead.comment && (
             <section aria-labelledby="comment-title" className="flex flex-col gap-2">
               <h2 id="comment-title" className="font-serif text-xl font-medium">

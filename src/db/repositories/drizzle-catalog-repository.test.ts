@@ -125,7 +125,7 @@ describe("businesses", () => {
 
   it("stores the form questions of one business only and refuses an invalid list", async () => {
     const own = await createBusiness();
-    const other = await createBusiness("other-business");
+    await createBusiness("other-business");
     const questions = [{ id: "q1", label: "Your Eircode", required: true }];
     await catalog.setQuestions(own.id, questions);
 

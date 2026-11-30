@@ -1,3 +1,4 @@
+import type { LeadAnswer } from "../catalog/customer-question";
 import type { Money, Quote, QuoteInput } from "../pricing/types";
 import type { CalendarDay } from "./follow-up";
 import type { LeadSearch } from "./lead-search";
@@ -20,6 +21,7 @@ export type Lead = {
   customerName: string;
   phone: string;
   comment: string | null;
+  answers: LeadAnswer[];
   items: LeadItem[];
   total: Money;
   status: LeadStatus;
@@ -53,6 +55,7 @@ export type NewLead = {
   customerName: string;
   phone: string;
   comment?: string;
+  answers?: LeadAnswer[];
   items: LeadItem[];
   idempotencyKey: string;
 };
