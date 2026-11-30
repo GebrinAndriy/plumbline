@@ -16,7 +16,8 @@ import { formatPhone } from "@/lib/format-phone";
 import { LeadStatusControl } from "../../lead-status-control";
 import { LeadNotes } from "./lead-notes";
 import { FollowUpCard } from "./follow-up-card";
-import { addNoteAction, removeNoteAction, setFollowUpAction } from "./note-actions";
+import { DeleteLead } from "./delete-lead";
+import { addNoteAction, deleteLeadAction, removeNoteAction, setFollowUpAction } from "./note-actions";
 import { StatusHistory } from "./status-history";
 
 const contactButton =
@@ -105,6 +106,7 @@ async function LeadDetails({ id }: { id: string }) {
           )}
           <LeadNotes notes={found.notes} add={addNoteAction.bind(null, lead.id)} remove={removeNoteAction} />
           <StatusHistory {...found} />
+          <DeleteLead customerName={lead.customerName} action={deleteLeadAction.bind(null, lead.id)} />
         </div>
       </div>
     </>

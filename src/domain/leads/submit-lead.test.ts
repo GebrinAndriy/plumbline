@@ -117,6 +117,7 @@ function fakeLeads(): LeadRepository & { saved: Lead[] } {
     findWithHistory: async () => null,
     addNote: async () => null,
     removeNote: async () => {},
+    deleteLead: async () => false,
     setFollowUp: async () => false,
   };
 }

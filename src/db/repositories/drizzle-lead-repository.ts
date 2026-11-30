@@ -124,6 +124,16 @@ export function createDrizzleLeadRepository(db: Database): LeadRepository {
       await db.delete(leadNotes).where(and(eq(leadNotes.id, noteId), inArray(leadNotes.leadId, ownLeads)));
     },
 
+    async deleteLead(businessId, leadId) {
+      if (!isUuid(businessId) || !isUuid(leadId)) return false;
+      // Notes and status history go with it through ON DELETE CASCADE.
+      const deleted = await db
+        .delete(leads)
+        .where(and(eq(leads.id, leadId), eq(leads.businessId, businessId)))
+        .returning({ id: leads.id });
+      return deleted.length > 0;
+    },
+
     async listDueCallsByChat(dueBy) {
       const rows = await db
         .select({

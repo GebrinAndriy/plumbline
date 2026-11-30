@@ -80,6 +80,8 @@ export interface LeadRepository {
   /** Null when the lead does not exist or belongs to another business. */
   addNote(businessId: string, leadId: string, body: string, at: Date): Promise<LeadNote | null>;
   removeNote(businessId: string, noteId: string): Promise<void>;
+  /** Removes the lead with its notes and history for good; false when it is not this business's lead. */
+  deleteLead(businessId: string, leadId: string): Promise<boolean>;
   /** False when the lead does not exist or belongs to another business. */
   setFollowUp(businessId: string, leadId: string, on: CalendarDay | null): Promise<boolean>;
   /** For every business with Telegram connected and something due: its chat and the calls, most overdue first. */
