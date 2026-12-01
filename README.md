@@ -246,6 +246,19 @@ so a request the owner is still working on is never caught, even if its status h
 cutoff goes back whole calendar months in UTC, and the owner is told about the rule next to the
 Delete request button.
 
+### A privacy policy that says what the code does
+`/privacy` describes the two roles Plumbline has under GDPR: controller for business accounts, and
+processor for the requests customers send, which belong to each business. Every fact on it comes from
+the code: the one `qf_session` cookie (strictly necessary, so no consent banner), scrypt password
+hashes, hashed IPs in the rate limiter, the retention of each table, and the providers that touch
+personal data (Neon, Vercel, Vercel Blob, Resend, Telegram). Server functions are pinned to Frankfurt
+(`"regions": ["fra1"]` in `vercel.json`), next to the Neon database in `eu-central-1`, so requests are
+processed in the EU and no longer cross the Atlantic for every query. The name of the operator and the
+address for privacy requests are deployment settings (`PRIVACY_OPERATOR_NAME`, `PRIVACY_CONTACT_EMAIL`),
+not code, and the page is prerendered, so changing them takes a redeploy. The customer form says the
+contacts go only to that business and links to the policy; the request itself needs no consent
+checkbox, because the customer is asking to be called back (article 6(1)(b)).
+
 ### Removing an option asks first
 Removing a paid option changes the price customers see, and there is no undo. The × button turns into
 an inline "Remove? / Keep" pair instead of a browser `confirm()` dialog: it matches the design, does

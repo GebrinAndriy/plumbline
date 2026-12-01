@@ -1,4 +1,5 @@
 {
+  "regions": ["fra1"],
   "crons": [
     { "path": "/api/cron/purge", "schedule": "0 3 * * *" },
     { "path": "/api/cron/follow-ups", "schedule": "0 7 * * *" }

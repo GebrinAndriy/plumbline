@@ -13,9 +13,9 @@ export function SiteHeader() {
         <div className="flex items-center gap-12">
           <PlumblineLogo />
           <nav aria-label="Main" className="hidden gap-7 md:flex">
-            <a href="#how-it-works" className={navLink}>
+            <Link href="/#how-it-works" className={navLink}>
               How it works
-            </a>
+            </Link>
             <Link href={DEMO_PATH} className={navLink}>
               Demo
             </Link>
@@ -59,6 +59,9 @@ export function SiteFooter() {
           </Link>
           <Link href="/sign-in" className="tap-target hover:underline">
             Sign in
+          </Link>
+          <Link href="/privacy" className="tap-target hover:underline">
+            Privacy
           </Link>
         </nav>
       </div>
