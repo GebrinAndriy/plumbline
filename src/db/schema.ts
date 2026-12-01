@@ -50,6 +50,16 @@ export const passwordResets = pgTable("password_resets", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
+// A new sign-in email waiting for its owner to open the link; one per user, a new request replaces it.
+export const emailChanges = pgTable("email_changes", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  newEmail: text("new_email").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
 // A sign-up waiting for its email to be confirmed; the account is created only from the link.
 export const pendingSignUps = pgTable(
   "pending_sign_ups",

@@ -1,3 +1,4 @@
+import type { EmailChangeRepository } from "../auth/email-change";
 import type { PasswordResetRepository } from "../auth/password-reset";
 import type { SessionRepository } from "../auth/session";
 import type { PendingSignUpRepository } from "../auth/sign-up";
@@ -9,6 +10,7 @@ type PurgeDeps = {
   sessions: Pick<SessionRepository, "deleteExpired">;
   passwordResets: Pick<PasswordResetRepository, "deleteExpired">;
   pendingSignUps: Pick<PendingSignUpRepository, "deleteExpired">;
+  emailChanges: Pick<EmailChangeRepository, "deleteExpired">;
   telegramLinks: Pick<TelegramLinkRepository, "deleteExpired">;
   rateLimits: Pick<RateLimitStore, "deleteWindowsStartedBefore">;
   leads: Pick<LeadRepository, "deleteInactiveBefore">;
@@ -18,6 +20,7 @@ export type PurgeReport = {
   sessions: number;
   passwordResets: number;
   pendingSignUps: number;
+  emailChanges: number;
   telegramLinks: number;
   rateLimits: number;
   leads: number;
@@ -33,6 +36,7 @@ export async function purgeExpired(deps: PurgeDeps, now: Date): Promise<PurgeRep
     sessions: await deps.sessions.deleteExpired(now),
     passwordResets: await deps.passwordResets.deleteExpired(now),
     pendingSignUps: await deps.pendingSignUps.deleteExpired(now),
+    emailChanges: await deps.emailChanges.deleteExpired(now),
     telegramLinks: await deps.telegramLinks.deleteExpired(now),
     rateLimits: await deps.rateLimits.deleteWindowsStartedBefore(
       new Date(now.getTime() - RATE_LIMIT_RETENTION_MS),

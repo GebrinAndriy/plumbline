@@ -14,6 +14,7 @@ function setup() {
     sessions: { deleteExpired: recorder("sessions", 2) },
     passwordResets: { deleteExpired: recorder("passwordResets", 3) },
     pendingSignUps: { deleteExpired: recorder("pendingSignUps", 5) },
+    emailChanges: { deleteExpired: recorder("emailChanges", 6) },
     telegramLinks: { deleteExpired: recorder("telegramLinks", 1) },
     rateLimits: { deleteWindowsStartedBefore: recorder("rateLimits", 7) },
     leads: { deleteInactiveBefore: recorder("leads", 4) },
@@ -31,6 +32,7 @@ describe("purgeExpired", () => {
     expect(calls.passwordResets).toEqual(now);
     expect(calls.telegramLinks).toEqual(now);
     expect(calls.pendingSignUps).toEqual(now);
+    expect(calls.emailChanges).toEqual(now);
   });
 
   it("keeps rate limit rows until the longest window has ended", async () => {
@@ -55,6 +57,6 @@ describe("purgeExpired", () => {
   it("reports how many rows were deleted", async () => {
     const { deps } = setup();
 
-    expect(await purgeExpired(deps, now)).toEqual({ sessions: 2, passwordResets: 3, pendingSignUps: 5, telegramLinks: 1, rateLimits: 7, leads: 4 });
+    expect(await purgeExpired(deps, now)).toEqual({ sessions: 2, passwordResets: 3, pendingSignUps: 5, emailChanges: 6, telegramLinks: 1, rateLimits: 7, leads: 4 });
   });
 });

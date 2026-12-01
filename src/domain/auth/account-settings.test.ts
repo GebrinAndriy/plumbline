@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ImageStorage } from "../catalog/image-file";
-import { changeAccountEmail, changeAccountPassword, deleteAccount } from "./account-settings";
+import { changeAccountPassword, deleteAccount } from "./account-settings";
 import { fakeAccounts, fakeHasher } from "./fakes.test-utils";
 
 let deps: { accounts: ReturnType<typeof fakeAccounts>; hasher: ReturnType<typeof fakeHasher> };
@@ -10,23 +10,6 @@ beforeEach(async () => {
   for (const email of ["owner@example.com", "other@example.com"]) {
     await deps.accounts.createOwner({ email, passwordHash: "hashed:secret-1", business: { slug: email.split("@")[0], name: "B" } });
   }
-});
-
-describe("changeAccountEmail", () => {
-  it("changes the email, stored in its normal form", async () => {
-    expect(await changeAccountEmail(deps, "user-1", "secret-1", "  New@Example.com ")).toEqual({ ok: true });
-    expect(await deps.accounts.findUserById("user-1")).toMatchObject({ email: "new@example.com" });
-  });
-
-  it("refuses a wrong current password and an email another account uses", async () => {
-    expect(await changeAccountEmail(deps, "user-1", "guess", "new@example.com")).toMatchObject({ ok: false, field: "currentPassword" });
-    expect(await changeAccountEmail(deps, "user-1", "secret-1", "other@example.com")).toEqual({
-      ok: false,
-      field: "email",
-      message: "An account with this email already exists",
-    });
-    expect(await deps.accounts.findUserById("user-1")).toMatchObject({ email: "owner@example.com" });
-  });
 });
 
 describe("changeAccountPassword", () => {

@@ -464,6 +464,17 @@ hour), so a stranger's inbox cannot be flooded. The end-to-end test runs the rea
 replaced at the HTTP boundary by a small local catcher (`RESEND_API_URL`), and the test opens the link
 from the caught email.
 
+### A new sign-in email is confirmed from the new address
+Changing the email in Settings asks for the current password and then does not change anything yet:
+it saves one pending change per user (`email_changes`, one hour, a new request replaces the old link)
+and emails the link to the new address. The old address gets a note at the same time, with a link to
+reset the password, so a session left open somewhere cannot move the account to another inbox
+unnoticed. An address that already has an account gets the same "check the inbox" answer and a short
+note instead of a link, so Settings does not reveal registered emails either. The confirm page uses a
+button for the same mail-scanner reason as sign-up. The change goes through `changeEmail`, where the
+unique index on `users.email` has the last word, so if another account took the address in the
+meantime the old email stays.
+
 ### Password reset with a one-time email link
 "Forgot password?" emails a link that works once, for 30 minutes. As with sessions, the database keeps
 only the SHA-256 of the token, one row per user (a new request replaces the earlier link), and the link
@@ -626,6 +637,4 @@ first paint to avoid a flash, so it is a separate change.
 
 ## Known limitations
 
-- **Changing the sign-in email is not confirmed yet.** Sign-up is, but Settings changes the email at
-  once (after the current password). The same pending-link approach is the next step for it.
 - **Options cannot be edited in place**; to change an option's price, remove it and add it again.

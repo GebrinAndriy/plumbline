@@ -1,18 +1,23 @@
 "use server";
 
-import { refresh } from "next/cache";
 import { getRepositories } from "@/db/get-repositories";
 import { redirect } from "next/navigation";
-import { changeAccountEmail, changeAccountPassword, deleteAccount, type AccountChangeResult } from "@/domain/auth/account-settings";
+import { after } from "next/server";
+import { changeAccountPassword, deleteAccount, type AccountChangeResult } from "@/domain/auth/account-settings";
+import { requestEmailChange } from "@/domain/auth/email-change";
 import { RATE_LIMITS, retryMessage } from "@/domain/rate-limit/rate-limit";
+import { appOrigin } from "@/lib/app-origin";
 import { endSession, requireOwner, startSession } from "@/lib/auth/current-owner";
 import { scryptHasher } from "@/lib/auth/scrypt-hasher";
+import { generateSecretToken, hashSecretToken } from "@/lib/auth/secret-token";
+import { emailChangeEmails } from "@/lib/email/email-change-emails";
+import { sendEmail } from "@/lib/email/send-email";
 import { toFieldErrors, type FieldErrors } from "@/lib/field-errors";
 import { limitBySubject } from "@/lib/rate-limit/rate-limiter";
 import { getImageStorage } from "@/lib/storage/vercel-blob-image-storage";
 import { changeEmailSchema, changePasswordSchema, deleteAccountSchema } from "../../(auth)/auth-schemas";
 
-export type AccountFormState = { fieldErrors: FieldErrors; message?: string; saved?: number };
+export type AccountFormState = { fieldErrors: FieldErrors; message?: string; saved?: number; sentTo?: string };
 
 function failed(result: Extract<AccountChangeResult, { ok: false }>): AccountFormState {
   return { fieldErrors: { [result.field]: result.message } };
@@ -30,11 +35,23 @@ export async function changeEmailAction(previous: AccountFormState, formData: Fo
   const blocked = await limited(userId);
   if (blocked) return blocked;
 
-  const deps = { accounts: getRepositories().accounts, hasher: scryptHasher };
-  const result = await changeAccountEmail(deps, userId, parsed.data.currentPassword, parsed.data.email);
+  const { accounts, emailChanges } = getRepositories();
+  const deps = { accounts, hasher: scryptHasher, changes: emailChanges, generateToken: generateSecretToken, hashToken: hashSecretToken };
+  const result = await requestEmailChange(deps, userId, parsed.data.currentPassword, parsed.data.email, new Date());
   if (!result.ok) return failed(result);
-  refresh();
-  return { fieldErrors: {}, saved: (previous.saved ?? 0) + 1 };
+
+  after(async () => {
+    const origin = await appOrigin();
+    // Each email on its own, so a failure to reach one address does not stop the other.
+    for (const message of emailChangeEmails(result.emails, origin)) {
+      try {
+        await sendEmail(message);
+      } catch (error) {
+        console.error("Email change message was not sent:", error instanceof Error ? error.message : error);
+      }
+    }
+  });
+  return { fieldErrors: {}, saved: (previous.saved ?? 0) + 1, sentTo: parsed.data.email };
 }
 
 export async function changePasswordAction(previous: AccountFormState, formData: FormData): Promise<AccountFormState> {
