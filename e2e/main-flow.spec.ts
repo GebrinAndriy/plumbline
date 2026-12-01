@@ -1,16 +1,29 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { MAIL_CATCHER } from "../playwright.config";
 
 test("an owner prices a service and receives a customer's request", async ({ page, browser, baseURL }) => {
   const slug = `e2e-${randomUUID().slice(0, 8)}`;
 
-  await test.step("owner signs up", async () => {
+  await test.step("owner signs up and confirms the email", async () => {
+    const email = `${slug}@example.test`;
     await page.goto("/sign-up");
     await page.getByLabel("Business name").fill("E2E Blinds");
     await page.getByLabel("Page address").fill(slug);
-    await page.getByLabel("Email").fill(`${slug}@example.test`);
+    await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(randomUUID());
     await page.getByRole("button", { name: "Create business" }).click();
+    await expect(page.getByRole("status")).toContainText("Check your inbox");
+
+    let link = "";
+    await expect(async () => {
+      const [sent] = (await (await fetch(`${MAIL_CATCHER}/emails?to=${encodeURIComponent(email)}`)).json()) as { text: string }[];
+      link = sent?.text.match(/https?:\/\/\S+\/confirm-email\?token=\S+/)?.[0] ?? "";
+      expect(link).not.toBe("");
+    }).toPass({ timeout: 10_000 });
+
+    await page.goto(link);
+    await page.getByRole("button", { name: "Confirm and open my dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 

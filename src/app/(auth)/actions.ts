@@ -1,13 +1,19 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { getRepositories } from "@/db/get-repositories";
 import { normalizeEmail } from "@/domain/auth/account";
 import { signIn } from "@/domain/auth/sign-in";
-import { signUp } from "@/domain/auth/sign-up";
+import { confirmSignUp, requestSignUp } from "@/domain/auth/sign-up";
 import { RATE_LIMITS, retryMessage } from "@/domain/rate-limit/rate-limit";
 import { endSession, startSession } from "@/lib/auth/current-owner";
+import { appOrigin } from "@/lib/app-origin";
 import { scryptHasher } from "@/lib/auth/scrypt-hasher";
+import { generateSecretToken, hashSecretToken } from "@/lib/auth/secret-token";
+import { sendEmail } from "@/lib/email/send-email";
+import { signUpEmail } from "@/lib/email/sign-up-emails";
 import { toFieldErrors, type FieldErrors } from "@/lib/field-errors";
 import { limitByIp, limitBySubject } from "@/lib/rate-limit/rate-limiter";
 import { signInSchema, signUpSchema } from "./auth-schemas";
@@ -17,19 +23,47 @@ export type AuthFormState = { fieldErrors: FieldErrors; message?: string };
 const fieldsOf = (formData: FormData, names: string[]) =>
   Object.fromEntries(names.map((name) => [name, formData.get(name) ?? undefined]));
 
-export async function signUpAction(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {
+export type SignUpFormState = AuthFormState & { sentTo?: string };
+
+export async function signUpAction(_previous: SignUpFormState, formData: FormData): Promise<SignUpFormState> {
   const parsed = signUpSchema.safeParse(
     fieldsOf(formData, ["email", "password", "businessName", "slug"]),
   );
   if (!parsed.success) return { fieldErrors: toFieldErrors(parsed.error) };
 
-  const limit = await limitByIp(RATE_LIMITS.signUpByIp);
+  const byIp = await limitByIp(RATE_LIMITS.signUpByIp);
+  const limit = byIp.allowed ? await limitBySubject(RATE_LIMITS.signUpByEmail, normalizeEmail(parsed.data.email)) : byIp;
   if (!limit.allowed) return { fieldErrors: {}, message: retryMessage(limit.retryAfterMs) };
 
-  const { accounts } = getRepositories();
-  const result = await signUp({ accounts, hasher: scryptHasher }, parsed.data);
+  const { accounts, pendingSignUps } = getRepositories();
+  const result = await requestSignUp(
+    { accounts, pending: pendingSignUps, hasher: scryptHasher, generateToken: generateSecretToken, hashToken: hashSecretToken },
+    parsed.data,
+    new Date(),
+  );
   if (!result.ok) return { fieldErrors: { [result.field]: result.message } };
 
+  // Sent after the response, so its timing does not tell which emails already have an account.
+  after(async () => {
+    try {
+      await sendEmail(signUpEmail(result.email, await appOrigin()));
+    } catch (error) {
+      console.error("Sign-up email was not sent:", error instanceof Error ? error.message : error);
+    }
+  });
+  return { fieldErrors: {}, sentTo: parsed.data.email };
+}
+
+export type ConfirmFormState = { failed?: "invalid" | "email_taken" };
+
+export async function confirmSignUpAction(token: string): Promise<ConfirmFormState> {
+  const { accounts, pendingSignUps } = getRepositories();
+  const result = await confirmSignUp(
+    { accounts, pending: pendingSignUps, hashToken: hashSecretToken, slugSuffix: () => randomBytes(2).toString("hex") },
+    token,
+    new Date(),
+  );
+  if (!result.ok) return { failed: result.reason };
   await startSession(result.userId);
   redirect("/dashboard");
 }

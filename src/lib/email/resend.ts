@@ -7,8 +7,9 @@ export async function sendWithResend(
   from: string,
   message: EmailMessage,
   fetchImpl: typeof fetch = fetch,
+  url = RESEND_API,
 ): Promise<void> {
-  const response = await fetchImpl(RESEND_API, {
+  const response = await fetchImpl(url, {
     method: "POST",
     headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
     body: JSON.stringify({ from, to: [message.to], subject: message.subject, text: message.text }),

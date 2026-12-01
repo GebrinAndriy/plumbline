@@ -26,6 +26,7 @@ export function fakeAccounts(): AccountRepository & { owners: NewOwner[] } {
       const index = owners.findIndex((o) => o.email === email);
       return index === -1 ? null : { id: `user-${index + 1}`, ...owners[index] };
     },
+    isSlugTaken: async (slug) => owners.some((o) => o.business.slug === slug),
     async createOwner(owner) {
       if (owners.some((o) => o.email === owner.email)) throw new EmailTakenError();
       if (owners.some((o) => o.business.slug === owner.business.slug)) throw new SlugTakenError();

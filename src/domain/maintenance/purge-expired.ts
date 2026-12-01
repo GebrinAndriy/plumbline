@@ -1,5 +1,6 @@
 import type { PasswordResetRepository } from "../auth/password-reset";
 import type { SessionRepository } from "../auth/session";
+import type { PendingSignUpRepository } from "../auth/sign-up";
 import { leadRetentionCutoff, type LeadRepository } from "../leads/lead";
 import { RATE_LIMITS, type RateLimitStore } from "../rate-limit/rate-limit";
 import type { TelegramLinkRepository } from "../telegram/telegram-link";
@@ -7,6 +8,7 @@ import type { TelegramLinkRepository } from "../telegram/telegram-link";
 type PurgeDeps = {
   sessions: Pick<SessionRepository, "deleteExpired">;
   passwordResets: Pick<PasswordResetRepository, "deleteExpired">;
+  pendingSignUps: Pick<PendingSignUpRepository, "deleteExpired">;
   telegramLinks: Pick<TelegramLinkRepository, "deleteExpired">;
   rateLimits: Pick<RateLimitStore, "deleteWindowsStartedBefore">;
   leads: Pick<LeadRepository, "deleteInactiveBefore">;
@@ -15,6 +17,7 @@ type PurgeDeps = {
 export type PurgeReport = {
   sessions: number;
   passwordResets: number;
+  pendingSignUps: number;
   telegramLinks: number;
   rateLimits: number;
   leads: number;
@@ -29,6 +32,7 @@ export async function purgeExpired(deps: PurgeDeps, now: Date): Promise<PurgeRep
   return {
     sessions: await deps.sessions.deleteExpired(now),
     passwordResets: await deps.passwordResets.deleteExpired(now),
+    pendingSignUps: await deps.pendingSignUps.deleteExpired(now),
     telegramLinks: await deps.telegramLinks.deleteExpired(now),
     rateLimits: await deps.rateLimits.deleteWindowsStartedBefore(
       new Date(now.getTime() - RATE_LIMIT_RETENTION_MS),

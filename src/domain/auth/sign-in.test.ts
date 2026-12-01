@@ -1,17 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeAccounts, fakeHasher } from "./fakes.test-utils";
 import { signIn } from "./sign-in";
-import { signUp } from "./sign-up";
 
 let deps: { accounts: ReturnType<typeof fakeAccounts>; hasher: ReturnType<typeof fakeHasher> };
 
 beforeEach(async () => {
   deps = { accounts: fakeAccounts(), hasher: fakeHasher() };
-  await signUp(deps, {
+  await deps.accounts.createOwner({
     email: "owner@example.com",
-    password: "correct horse battery",
-    businessName: "Blinds",
-    slug: "blinds",
+    passwordHash: await deps.hasher.hash("correct horse battery"),
+    business: { slug: "blinds", name: "Blinds" },
   });
 });
 
