@@ -534,6 +534,16 @@ Trade-off: no index on the timestamp columns. The tables stay small once they ar
 an index on `rate_limits.window_start` would slow down every rate-limited request to speed up one
 query a day.
 
+### A pinned zod inside @vercel/blob
+`@vercel/blob` pulls in `@vercel/oidc` 3.x, which depends on `@vercel/cli-config@0.3.1`, and that
+pins `zod@4.1.11` exactly. That version has a high-severity advisory (GHSA-mrhx-c7xc-m3w5, memory
+exhaustion on oversized collections), and no 3.x release of `@vercel/oidc` moves off it; even the
+latest `@vercel/blob` still uses that line. `npm audit fix --force` would downgrade `@vercel/blob` to
+2.4.0, so instead `package.json` has an `overrides` entry that makes `@vercel/cli-config` use the app's
+own `zod` (`"$zod"`, 4.6.7). It is the same major version, so the API is compatible, and
+`npm audit --omit=dev` reports nothing. The override can go once `@vercel/blob` depends on
+`@vercel/oidc` 5, which uses `@vercel/cli-config@0.4` with `zod@^4.6.6`.
+
 ### Security headers on every response
 `next.config.ts` sends a Content Security Policy, HSTS, `X-Frame-Options: DENY`,
 `X-Content-Type-Options: nosniff`, a strict `Referrer-Policy` and a `Permissions-Policy`, and drops
