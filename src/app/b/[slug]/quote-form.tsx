@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { inputClass } from "@/components/field";
 import { primaryButtonClass } from "@/components/primary-button";
@@ -240,7 +241,12 @@ function QuoteRequest({ businessName, businessSlug, services, questions, onReset
               <button type="submit" disabled={pending || !total} className={`shrink-0 whitespace-nowrap ${primaryButtonClass}`}>
                 {pending ? "Sending…" : total ? `Send request · ${formatMoney(total.total)}` : "Send request"}
               </button>
-              <p className="text-sm text-muted">No registration. Your contacts go only to {businessName}.</p>
+              <p className="text-sm text-muted">
+                No registration. Your contacts go only to {businessName}, to answer your request.{" "}
+                <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">
+                  Privacy
+                </Link>
+              </p>
             </div>
           </div>
         </form>
