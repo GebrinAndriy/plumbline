@@ -529,8 +529,15 @@ memory; instead of Redis, because the app already has a database and the traffic
 The check runs before scrypt, so blocked attempts are cheap. IPs and emails are stored as SHA-256 hashes.
 
 Trade-offs: a fixed window lets up to twice the limit through around a window edge; the per-email
-limit lets anyone lock an account's sign-in for 15 minutes; the client IP comes from `x-forwarded-for`,
-which is trustworthy only behind a proxy that sets it (Vercel does).
+limit lets anyone lock an account's sign-in for 15 minutes.
+
+The client IP comes from `x-forwarded-for`, which a client can send itself, so it is trusted only as far
+as `TRUSTED_PROXY` says. On Vercel (detected from its environment, or set to `vercel`) the platform
+replaces the header with the address it saw, and the first entry is used. Behind your own proxies,
+`TRUSTED_PROXY=<n>` takes the n-th entry from the right: those are appended by the proxies, and anything
+further left may be made up. Anywhere else no header is trusted and every visitor shares one key, so the
+limit becomes stricter instead of being bypassed with a fake header, and the server logs a warning.
+`x-real-ip` is not read for the same reason.
 
 ### Telegram is connected with a one-time deep link
 The owner never types a chat ID. "Connect Telegram" creates a one-time token (stored hashed, valid for
