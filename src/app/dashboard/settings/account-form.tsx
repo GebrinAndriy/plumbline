@@ -16,7 +16,7 @@ export function AccountForm({ email }: { email: string }) {
           Account
         </h2>
         <p className="text-sm text-muted">
-          You sign in as <span className="font-medium text-ink">{email}</span>. Both changes ask for your current password.
+          You sign in as <span className="font-medium text-ink">{email}</span>. Every change asks for your current password.
         </p>
       </div>
       <EmailForm />
@@ -35,7 +35,11 @@ function EmailForm() {
       <h3 className="text-sm font-semibold">Change email</h3>
       <Field label="New email" name="email" type="email" autoComplete="email" error={errors.email} />
       <PasswordField name="emailCurrentPassword" autoComplete="current-password" label="Current password" error={errors.currentPassword} />
-      <Result state={state} pending={pending} saved="Saved. Sign in with the new email from now on." />
+      <Result
+        state={state}
+        pending={pending}
+        saved={`Check ${state.sentTo ?? "the new"} inbox and open the link within an hour. Until then you sign in with your current email.`}
+      />
       <PrimaryButton type="submit" disabled={pending} className="self-start text-sm">
         {pending ? "Saving…" : "Change email"}
       </PrimaryButton>

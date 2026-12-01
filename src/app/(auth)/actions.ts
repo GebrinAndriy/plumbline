@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { getRepositories } from "@/db/get-repositories";
 import { normalizeEmail } from "@/domain/auth/account";
 import { signIn } from "@/domain/auth/sign-in";
+import { confirmEmailChange } from "@/domain/auth/email-change";
 import { confirmSignUp, requestSignUp } from "@/domain/auth/sign-up";
 import { RATE_LIMITS, retryMessage } from "@/domain/rate-limit/rate-limit";
 import { endSession, startSession } from "@/lib/auth/current-owner";
@@ -66,6 +67,14 @@ export async function confirmSignUpAction(token: string): Promise<ConfirmFormSta
   if (!result.ok) return { failed: result.reason };
   await startSession(result.userId);
   redirect("/dashboard");
+}
+
+export type EmailChangeFormState = { done?: boolean; failed?: "invalid" | "email_taken" };
+
+export async function confirmEmailChangeAction(token: string): Promise<EmailChangeFormState> {
+  const { accounts, emailChanges } = getRepositories();
+  const result = await confirmEmailChange({ accounts, changes: emailChanges, hashToken: hashSecretToken }, token, new Date());
+  return result.ok ? { done: true } : { failed: result.reason };
 }
 
 export async function signInAction(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {
