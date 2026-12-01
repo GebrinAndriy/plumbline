@@ -22,6 +22,18 @@ describe("sendWithResend", () => {
     });
   });
 
+  it("posts to another address when one is given", async () => {
+    let calledUrl = "";
+    const fakeFetch = (async (url: string) => {
+      calledUrl = url;
+      return new Response("{}");
+    }) as typeof fetch;
+
+    await sendWithResend("re_key", "a@example.com", message, fakeFetch, "http://localhost:3199/emails");
+
+    expect(calledUrl).toBe("http://localhost:3199/emails");
+  });
+
   it("fails loudly when Resend rejects the email", async () => {
     const fakeFetch = (async () => new Response("{}", { status: 422 })) as typeof fetch;
 

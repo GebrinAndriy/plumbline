@@ -445,6 +445,25 @@ The cookie holds a random token, and the database stores only its SHA-256 hash. 
 a session work immediately, and a leaked table cannot be replayed. The session is replaced on every
 sign-in. Passwords are hashed with scrypt.
 
+### Sign-up creates the account only from the email link
+Sign-up does not create an account. It saves a pending sign-up (`pending_sign_ups`: the email, the
+scrypt hash, the business name and address, a SHA-256 of a random token, 24 hours to live) and emails
+the link. The account and business are created only when the link is used, so nobody can register a
+business on an address they cannot read. The form answers "check your inbox" every time: for an email
+that already has an account, no pending row is saved and its owner gets a "someone tried to sign up
+with your email" note with sign-in and reset links instead. The password is hashed in both cases and
+the email is sent after the response, so neither the answer nor its timing tells which emails are
+registered. A taken page address is still reported, because page addresses are public anyway.
+
+The link opens a page with a button rather than confirming on open: mail scanners such as Outlook Safe
+Links open every link in an email and would use the token up. The token is consumed with
+`DELETE ... RETURNING`, so a double click creates one account. If another business took the address
+during the 24 hours, the new page gets a short random ending (`blinds-dublin-a1b2`), which the owner can
+change in Settings. Sign-ups are limited per IP and, since each one sends an email, per address (3 an
+hour), so a stranger's inbox cannot be flooded. The end-to-end test runs the real flow: Resend is
+replaced at the HTTP boundary by a small local catcher (`RESEND_API_URL`), and the test opens the link
+from the caught email.
+
 ### Password reset with a one-time email link
 "Forgot password?" emails a link that works once, for 30 minutes. As with sessions, the database keeps
 only the SHA-256 of the token, one row per user (a new request replaces the earlier link), and the link
@@ -607,8 +626,6 @@ first paint to avoid a flash, so it is a separate change.
 
 ## Known limitations
 
-- **Sign-up reveals whether an email is registered.** Sign-in hides it (same message, same timing),
-  but sign-up has to tell the user the email is taken. Rate limiting (5 sign-ups per hour per IP) slows
-  down enumeration but does not stop it. The proper fix is email verification: sign-up always answers
-  "check your inbox", and an existing owner gets a "someone tried to register" email instead.
+- **Changing the sign-in email is not confirmed yet.** Sign-up is, but Settings changes the email at
+  once (after the current password). The same pending-link approach is the next step for it.
 - **Options cannot be edited in place**; to change an option's price, remove it and add it again.

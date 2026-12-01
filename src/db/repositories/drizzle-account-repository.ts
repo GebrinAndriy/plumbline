@@ -15,6 +15,13 @@ export function createDrizzleAccountRepository(db: Database): AccountRepository 
       return row ?? null;
     },
 
+    async isSlugTaken(slug) {
+      const [inUse] = await db.select({ id: businesses.id }).from(businesses).where(eq(businesses.slug, slug)).limit(1);
+      if (inUse) return true;
+      const [reserved] = await db.select({ slug: businessSlugs.slug }).from(businessSlugs).where(eq(businessSlugs.slug, slug)).limit(1);
+      return Boolean(reserved);
+    },
+
     async createOwner({ email, passwordHash, business }) {
       // ON CONFLICT instead of a pre-check: two sign-ups racing for one email cannot both pass.
       return db.transaction(async (tx) => {

@@ -96,6 +96,18 @@ describe("accounts", () => {
   });
 });
 
+describe("isSlugTaken", () => {
+  it("counts an address in use and one a business used before, not a free one", async () => {
+    const { userId } = await accounts.createOwner(owner);
+    const business = await accounts.findOwnedBusiness(userId);
+    await createDrizzleCatalogRepository(db).changeSlug(business!.id, "blinds-dublin");
+
+    expect(await accounts.isSlugTaken("blinds-dublin")).toBe(true);
+    expect(await accounts.isSlugTaken("blinds")).toBe(true);
+    expect(await accounts.isSlugTaken("free-address")).toBe(false);
+  });
+});
+
 describe("sessions", () => {
   it("stores, finds and deletes a session", async () => {
     const { userId } = await accounts.createOwner(owner);

@@ -27,6 +27,8 @@ export interface AccountRepository {
   findUserById(userId: string): Promise<UserCredentials | null>;
   /** Throws EmailTakenError when another account uses the email. */
   changeEmail(userId: string, email: string): Promise<void>;
+  /** True when a business uses the address now or used it before (old addresses stay reserved). */
+  isSlugTaken(slug: string): Promise<boolean>;
   /** Creates the user and their business atomically; throws EmailTakenError or SlugTakenError. */
   createOwner(owner: NewOwner): Promise<{ userId: string }>;
   findOwnedBusiness(userId: string): Promise<Business | null>;

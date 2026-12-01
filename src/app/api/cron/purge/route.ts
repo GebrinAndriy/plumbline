@@ -7,7 +7,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { sessions, passwordResets, telegramLinks, rateLimits, leads } = getRepositories();
-  const deleted = await purgeExpired({ sessions, passwordResets, telegramLinks, rateLimits, leads }, new Date());
+  const { sessions, passwordResets, pendingSignUps, telegramLinks, rateLimits, leads } = getRepositories();
+  const deleted = await purgeExpired({ sessions, passwordResets, pendingSignUps, telegramLinks, rateLimits, leads }, new Date());
   return Response.json({ deleted });
 }

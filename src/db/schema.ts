@@ -50,6 +50,21 @@ export const passwordResets = pgTable("password_resets", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
+// A sign-up waiting for its email to be confirmed; the account is created only from the link.
+export const pendingSignUps = pgTable(
+  "pending_sign_ups",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    email: text("email").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    businessName: text("business_name").notNull(),
+    slug: text("slug").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("pending_sign_ups_expires_idx").on(t.expiresAt)],
+);
+
 export const businesses = pgTable(
   "businesses",
   {
