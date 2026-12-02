@@ -483,6 +483,13 @@ button for the same mail-scanner reason as sign-up. The change goes through `cha
 unique index on `users.email` has the last word, so if another account took the address in the
 meantime the old email stays.
 
+The change itself is treated like a password change. In one transaction it updates the email, ends
+every session of the user and deletes any password reset link not used yet: that link went to the old
+address, and leaving it alive would let whoever reads the old inbox reset the password after the
+account moved away. The device that confirmed signs straight back in, and the old address gets a last
+note that the change is done and every device is signed out. That note points to the contact on
+`/privacy` rather than to a reset, since the old address can no longer reset anything.
+
 ### Password reset with a one-time email link
 "Forgot password?" emails a link that works once, for 30 minutes. As with sessions, the database keeps
 only the SHA-256 of the token, one row per user (a new request replaces the earlier link), and the link

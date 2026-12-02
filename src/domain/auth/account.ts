@@ -25,7 +25,10 @@ export class SlugTakenError extends Error {
 export interface AccountRepository {
   findUserByEmail(email: string): Promise<UserCredentials | null>;
   findUserById(userId: string): Promise<UserCredentials | null>;
-  /** Throws EmailTakenError when another account uses the email. */
+  /**
+   * Like a password change, also ends every session and cancels a password reset link, which went to the
+   * old address. Throws EmailTakenError when another account uses the email.
+   */
   changeEmail(userId: string, email: string): Promise<void>;
   /** True when a business uses the address now or used it before (old addresses stay reserved). */
   isSlugTaken(slug: string): Promise<boolean>;

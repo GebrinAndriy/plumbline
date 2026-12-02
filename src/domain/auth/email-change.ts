@@ -52,10 +52,12 @@ export async function requestEmailChange(
   return { ok: true, emails: { notice, link: { kind: "confirm", to: newEmail, token } } };
 }
 
-export type ConfirmEmailChangeResult = { ok: true } | { ok: false; reason: "invalid" | "email_taken" };
+export type ConfirmEmailChangeResult =
+  | { ok: true; userId: string; oldEmail: string; newEmail: string }
+  | { ok: false; reason: "invalid" | "email_taken" };
 
 type ConfirmDeps = {
-  accounts: Pick<AccountRepository, "changeEmail">;
+  accounts: Pick<AccountRepository, "changeEmail" | "findUserById">;
   changes: Pick<EmailChangeRepository, "consume">;
   hashToken: (token: string) => string;
 };
@@ -63,9 +65,11 @@ type ConfirmDeps = {
 export async function confirmEmailChange({ accounts, changes, hashToken }: ConfirmDeps, token: string, now: Date): Promise<ConfirmEmailChangeResult> {
   const change = await changes.consume(hashToken(token), now);
   if (!change) return { ok: false, reason: "invalid" };
+  const user = await accounts.findUserById(change.userId);
+  if (!user) return { ok: false, reason: "invalid" };
   try {
     await accounts.changeEmail(change.userId, change.newEmail);
-    return { ok: true };
+    return { ok: true, userId: change.userId, oldEmail: user.email, newEmail: change.newEmail };
   } catch (error) {
     if (error instanceof EmailTakenError) return { ok: false, reason: "email_taken" };
     throw error;

@@ -14,6 +14,7 @@ import { appOrigin } from "@/lib/app-origin";
 import { scryptHasher } from "@/lib/auth/scrypt-hasher";
 import { generateSecretToken, hashSecretToken } from "@/lib/auth/secret-token";
 import { sendEmail } from "@/lib/email/send-email";
+import { emailChangedNotice } from "@/lib/email/email-change-emails";
 import { signUpEmail } from "@/lib/email/sign-up-emails";
 import { toFieldErrors, type FieldErrors } from "@/lib/field-errors";
 import { limitByIp, limitBySubject } from "@/lib/rate-limit/rate-limiter";
@@ -74,7 +75,18 @@ export type EmailChangeFormState = { done?: boolean; failed?: "invalid" | "email
 export async function confirmEmailChangeAction(token: string): Promise<EmailChangeFormState> {
   const { accounts, emailChanges } = getRepositories();
   const result = await confirmEmailChange({ accounts, changes: emailChanges, hashToken: hashSecretToken }, token, new Date());
-  return result.ok ? { done: true } : { failed: result.reason };
+  if (!result.ok) return { failed: result.reason };
+
+  // Every session ended with the change, as after a password change; this device signs straight back in.
+  await startSession(result.userId);
+  after(async () => {
+    try {
+      await sendEmail(emailChangedNotice(result.oldEmail, result.newEmail, await appOrigin()));
+    } catch (error) {
+      console.error("Email changed notice was not sent:", error instanceof Error ? error.message : error);
+    }
+  });
+  return { done: true };
 }
 
 export async function signInAction(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {

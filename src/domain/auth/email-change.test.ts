@@ -76,7 +76,12 @@ describe("requestEmailChange", () => {
     await requestEmailChange(deps("token-2"), "user-1", "secret-1", "second@example.com", now);
 
     expect(await confirmEmailChange(deps(), "token-1", now)).toEqual({ ok: false, reason: "invalid" });
-    expect(await confirmEmailChange(deps(), "token-2", now)).toEqual({ ok: true });
+    expect(await confirmEmailChange(deps(), "token-2", now)).toEqual({
+      ok: true,
+      userId: "user-1",
+      oldEmail: "owner@example.com",
+      newEmail: "second@example.com",
+    });
     expect(await accounts.findUserById("user-1")).toMatchObject({ email: "second@example.com" });
   });
 });
