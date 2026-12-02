@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailChangeEmails } from "./email-change-emails";
+import { emailChangeEmails, emailChangedNotice } from "./email-change-emails";
 
 const ORIGIN = "https://plumbline.test";
 const notice = { to: "owner@example.com", newEmail: "new@example.com" };
@@ -21,5 +21,14 @@ describe("emailChangeEmails", () => {
 
     expect(toNew.subject).toBe("Someone tried to use your email on Plumbline");
     expect(toNew.text).not.toContain("token=");
+  });
+
+  it("tells the old address the change is done and where to turn, since it can no longer reset the password", () => {
+    const message = emailChangedNotice("owner@example.com", "new@example.com", ORIGIN);
+
+    expect(message).toMatchObject({ to: "owner@example.com", subject: "Your Plumbline sign-in email was changed" });
+    expect(message.text).toContain("new@example.com");
+    expect(message.text).toContain("every device was signed out");
+    expect(message.text).toContain("https://plumbline.test/privacy");
   });
 });

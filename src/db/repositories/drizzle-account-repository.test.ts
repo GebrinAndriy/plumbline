@@ -7,6 +7,7 @@ import { createTestDb } from "../testing/create-test-db";
 import { createDrizzleAccountRepository } from "./drizzle-account-repository";
 import { createDrizzleCatalogRepository } from "./drizzle-catalog-repository";
 import { createDrizzleLeadRepository } from "./drizzle-lead-repository";
+import { createDrizzlePasswordResetRepository } from "./drizzle-password-reset-repository";
 import { createDrizzleSessionRepository } from "./drizzle-session-repository";
 
 let db: Database;
@@ -93,6 +94,33 @@ describe("accounts", () => {
     expect((await accounts.findUserByEmail(owner.email))?.passwordHash).toBe("scrypt$new");
     expect(await sessions.find("laptop")).toBeNull();
     expect(await sessions.find("other-user")).not.toBeNull();
+  });
+
+  it("changes the email, signs the user out everywhere and cancels a reset link sent to the old address", async () => {
+    const { userId } = await accounts.createOwner(owner);
+    const other = await accounts.createOwner({ ...owner, email: "other@example.com", business: { slug: "other", name: "Other" } });
+    const expiresAt = new Date("2026-12-14T12:00:00Z");
+    const resets = createDrizzlePasswordResetRepository(db);
+    await sessions.create("laptop", { userId, expiresAt });
+    await sessions.create("other-user", { userId: other.userId, expiresAt });
+    await resets.save(userId, { tokenHash: "reset-to-old-address", expiresAt });
+
+    await accounts.changeEmail(userId, "new@example.com");
+
+    expect(await sessions.find("laptop")).toBeNull();
+    expect(await resets.consume("reset-to-old-address", new Date("2026-12-14T11:00:00Z"))).toBeNull();
+    expect(await sessions.find("other-user")).not.toBeNull();
+  });
+
+  it("keeps sessions and the email when the new address is taken", async () => {
+    const { userId } = await accounts.createOwner(owner);
+    await accounts.createOwner({ ...owner, email: "taken@example.com", business: { slug: "other", name: "Other" } });
+    await sessions.create("laptop", { userId, expiresAt: new Date("2026-12-14T12:00:00Z") });
+
+    await expect(accounts.changeEmail(userId, "taken@example.com")).rejects.toThrow(EmailTakenError);
+
+    expect(await sessions.find("laptop")).not.toBeNull();
+    expect(await accounts.findUserById(userId)).toMatchObject({ email: owner.email });
   });
 });
 

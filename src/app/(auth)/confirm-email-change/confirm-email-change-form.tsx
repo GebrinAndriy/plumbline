@@ -20,7 +20,7 @@ export function ConfirmEmailChangeForm({ token }: { token: string }) {
       <div role="status" className="flex animate-rise flex-col gap-2 rounded-card border border-rule bg-surface p-5">
         <p className="font-serif text-xl">Email changed</p>
         <p className="text-muted">
-          Sign in with this address from now on.{" "}
+          Sign in with this address from now on. Every other device was signed out.{" "}
           <Link href="/dashboard/settings" className="font-semibold text-ink underline underline-offset-4">
             Open Settings
           </Link>

@@ -33,3 +33,16 @@ export function emailChangeEmails({ notice, link }: EmailChangeEmails, origin: s
         };
   return [toOld, toNew];
 }
+
+// Sent after the change: the old address can no longer reset the password, so it points to the contact.
+export function emailChangedNotice(oldEmail: string, newEmail: string, origin: string): EmailMessage {
+  return {
+    to: oldEmail,
+    subject: "Your Plumbline sign-in email was changed",
+    text: [
+      `Your Plumbline account now signs in with ${newEmail}, and every device was signed out.`,
+      "This address can no longer sign in or reset the password.",
+      `If it was not you, write to us straight away; the contact is on ${origin}/privacy`,
+    ].join("\n\n"),
+  };
+}

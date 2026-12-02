@@ -7,7 +7,7 @@ export default function ConfirmEmailChangePage({ searchParams }: PageProps<"/con
     <>
       <div className="flex flex-col gap-3">
         <h1 className="font-serif text-4xl font-medium tracking-tight sm:text-5xl">Confirm your new email</h1>
-        <p className="text-muted">After this you sign in to Plumbline with this address.</p>
+        <p className="text-muted">After this you sign in with this address, and every other device is signed out.</p>
       </div>
       <Suspense>
         <TokenForm searchParams={searchParams} />

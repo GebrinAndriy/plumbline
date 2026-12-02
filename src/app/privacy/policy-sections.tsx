@@ -117,7 +117,7 @@ export function Retention() {
           last activity on them (a status change, note or call-back date). Then they are deleted automatically.
         </li>
         <li>Business accounts and pages: until the owner deletes the account in Settings, which removes the business, its requests and photos.</li>
-        <li>Sign-in sessions: 30 days, or until you sign out or change your password.</li>
+        <li>Sign-in sessions: 30 days, or until you sign out or change your password or sign-in email.</li>
         <li>Password reset links: 30 minutes. Telegram connection codes: 10 minutes.</li>
         <li>Hashed addresses and emails used to limit attempts: within a day.</li>
       </ul>
