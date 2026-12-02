@@ -402,9 +402,9 @@ Trade-off: the link-preview image does not show the logo yet, since Satori canno
 Telegram, so the dashboard itself is only requests. Changing the address must not break links,
 QR codes and search results already handed out, so the old one goes into `business_slugs`: `/b/<old>`
 redirects to the new address (also after several moves, since it points at the business, not at the
-next address), and a form opened before the move is still accepted. Link-preview bots, which wait for
-metadata, get a real 308; browsers get the prerendered shell first and then an instant meta refresh,
-because the page is partially prerendered and the move is only known once the business is loaded. Old addresses stay reserved
+next address), and a form opened before the move is still accepted. Every visitor gets a real 308:
+`src/proxy.ts` looks the address up before rendering starts (see "Own pages for missing addresses").
+Old addresses stay reserved
 for their business, so another owner can never take over a link that customers already have; the
 business itself can take one back, which then stops redirecting. The move runs in one transaction
 with the row locked, and the unique index turns a race between two owners into "already taken".
@@ -423,16 +423,24 @@ same transaction; deleting only the user would leave the public page running wit
 Photo URLs are read before the cascade and their files deleted after the commit: a file left behind
 costs a little storage, while a row pointing at a deleted file would show a broken image.
 
-Trade-off: the new email is not confirmed by a link. Resend can only send from a verified domain, and
-until one is set up a typo would lock the owner out instead of protecting them; the current password
-check is the guard for now.
+A new email takes effect only after the link sent to it is opened (see "A new sign-in email is
+confirmed from the new address").
 
 ### Own pages for missing addresses and errors
 A customer who follows an old or mistyped link lands on `app/not-found.tsx` instead of Next's default
 page. It serves unknown URLs and every `notFound()` call, such as a business address that no longer
-exists, and offers the home page and the demo. A missing business is checked in `generateMetadata`
-too, so link-preview bots, which wait for metadata, get a real 404; browsers get the page shell
-first, so their status stays 200 with a `noindex` tag. `app/error.tsx` catches errors thrown while rendering any
+exists, and offers the home page and the demo.
+
+A missing business page answers a real 404. With Cache Components the prerendered shell goes out with
+a 200 before the page can look the business up, and a `notFound()` after that only adds `noindex`
+(a "soft 404"). So `src/proxy.ts` decides the status first, for `GET` and `HEAD` on `/b/:slug` only:
+a known address renders, an old one redirects with a 308, and anything else is rewritten to
+`/_not-found`, which renders the same page with a 404 while the address bar keeps the typed URL. An
+address that does not match the slug pattern is answered without a database query. The cost is one
+indexed lookup per page view before rendering; the page keeps its own `notFound()` for a business
+deleted between the two. Server Actions post to the same path and are left alone, since they handle a
+vanished business themselves. Dashboard pages such as an unknown `/dashboard/leads/<id>` still answer
+200 with `noindex`: they are private, and a proxy check there would need the session too. `app/error.tsx` catches errors thrown while rendering any
 page under the root layout and offers "Try again", which re-fetches the failed part through `retry()`.
 In production the browser receives only the error's digest, never its message, so the page shows that
 reference and the details stay in the server logs.
