@@ -16,7 +16,7 @@ let catalog: CatalogRepository;
 beforeEach(async () => {
   ({ db, close } = await createTestDb());
   catalog = createDrizzleCatalogRepository(db);
-}, 30_000);
+});
 
 afterEach(() => close());
 

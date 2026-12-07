@@ -6,5 +6,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
+    // The first hook in a database test file migrates a fresh PGlite, which takes up to ~10 s with every core busy.
+    hookTimeout: 30_000,
   },
 });
