@@ -46,7 +46,7 @@ beforeEach(async () => {
     idempotencyKey: `key-${++counter}`,
     ...overrides,
   });
-}, 30_000);
+});
 
 afterEach(() => close());
 

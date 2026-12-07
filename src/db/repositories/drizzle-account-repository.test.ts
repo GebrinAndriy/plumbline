@@ -19,7 +19,7 @@ beforeEach(async () => {
   ({ db, close } = await createTestDb());
   accounts = createDrizzleAccountRepository(db);
   sessions = createDrizzleSessionRepository(db);
-}, 30_000);
+});
 
 afterEach(() => close());
 

@@ -530,6 +530,13 @@ dashboard's first page (without a filter), which is where a new one always is.
 Repository tests run the real migrations on PGlite (Postgres compiled to WASM), so SQL, constraints and
 upserts are tested without a database server or secrets in CI.
 
+Each test file migrates one PGlite once and gives every test its own `clone()` of it, so tests stay
+isolated without running `initdb` and every migration per test. That cut the suite from about 75 to
+about 30 seconds. It also fixed tests that failed now and then under full load: the first hook of a
+file, which migrates the database, took up to 10 seconds with every core busy, and two files still had
+Vitest's default 10-second hook timeout. The timeout is now set once in `vitest.config.mts` (30 s)
+instead of in each file, so a new test file cannot miss it.
+
 ### One end-to-end test for the main flow
 A single Playwright test walks the path that makes the product useful: an owner signs up, adds a service
 priced by area with a paid option, a customer in a separate browser context gets the price (2 m² at

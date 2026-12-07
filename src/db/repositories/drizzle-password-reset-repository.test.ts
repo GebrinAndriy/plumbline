@@ -20,7 +20,7 @@ beforeEach(async () => {
     passwordHash: "scrypt$hash",
     business: { slug: "blinds", name: "Blinds" },
   }));
-}, 30_000);
+});
 
 afterEach(() => close());
 

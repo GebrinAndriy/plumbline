@@ -10,7 +10,7 @@ beforeEach(async () => {
   const test = await createTestDb();
   close = test.close;
   pending = createDrizzlePendingSignUpRepository(test.db);
-}, 30_000);
+});
 
 afterEach(() => close());
 
