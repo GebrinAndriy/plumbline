@@ -129,6 +129,12 @@ locks the service row (`SELECT … FOR UPDATE`), changes it in code and writes i
 transaction, and returns the photo it replaced so the old file is deleted. Removing a group returns its
 photos too, so no file is left behind in the store.
 
+Before anything is uploaded, `hasChoiceOption` checks that the option belongs to the signed-in
+business (on a shown or hidden service), so a request naming someone else's option never stores a
+file. The save checks again under the row lock, for an option removed in between, and deletes the
+upload in that rare case. Logo and photo uploads share one limit per business (30 an hour), checked
+before the file is read, because every upload is a file in paid storage.
+
 A group is edited in place with the same form used to add it. Each option posts its id, so an edited
 option keeps its photo; `updateChoiceGroup` locks the service row, carries photos over only from the
 same option of the same group (never from the form), and returns the photos of options that were
@@ -537,7 +543,8 @@ transitions, rate limits) is already covered by fast unit and repository tests; 
 and flaky by nature, so they check that the pieces are wired together, not every branch.
 
 ### Rate limiting in Postgres
-Sign-in (per IP and per email), sign-up (per IP) and lead submission (per IP) are limited with a
+Sign-in (per IP and per email), sign-up (per IP and per email), lead submission (per IP) and image
+uploads (per business) are limited with a
 fixed window counter in the `rate_limits` table. One atomic upsert per attempt, so parallel requests
 cannot both pass. Postgres instead of in-memory counters, because serverless instances do not share
 memory; instead of Redis, because the app already has a database and the traffic is small.

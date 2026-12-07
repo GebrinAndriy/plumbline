@@ -64,6 +64,8 @@ export interface CatalogRepository {
    * service or group is gone, otherwise the photos of the options that were dropped.
    */
   updateChoiceGroup(businessId: string, serviceId: string, group: ChoiceGroup): Promise<{ removedPhotos: string[] } | null>;
+  /** Whether this business has the option, on a shown or hidden service; read before a photo is uploaded. */
+  hasChoiceOption(target: ChoiceImageTarget): Promise<boolean>;
   /** Null when the service, group or option is gone; otherwise the photo it replaced. */
   setChoiceImage(target: ChoiceImageTarget, url: string | null): Promise<{ previous: string | null } | null>;
 }

@@ -4,8 +4,10 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { getRepositories } from "@/db/get-repositories";
 import { removeChoiceImage, replaceChoiceImage } from "@/domain/catalog/choice-image";
+import { RATE_LIMITS, retryMessage } from "@/domain/rate-limit/rate-limit";
 import { requireOwner } from "@/lib/auth/current-owner";
 import { fileBytes, imageFileSchema } from "@/lib/image-file-schema";
+import { limitBySubject } from "@/lib/rate-limit/rate-limiter";
 import { getImageStorage } from "@/lib/storage/vercel-blob-image-storage";
 
 export type ChoiceImageState = { message?: string };
@@ -37,6 +39,8 @@ export async function uploadChoiceImageAction(
 
   const file = imageFileSchema.safeParse(formData.get("photo"));
   if (!file.success) return { message: file.error.issues[0].message };
+  const limit = await limitBySubject(RATE_LIMITS.imageUploadByBusiness, ready.target.businessId);
+  if (!limit.allowed) return { message: retryMessage(limit.retryAfterMs) };
 
   const result = await replaceChoiceImage(ready.deps, ready.target, await fileBytes(file.data));
   if (!result.ok) return { message: result.message };
