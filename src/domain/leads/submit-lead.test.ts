@@ -71,6 +71,7 @@ function fakeCatalog(): CatalogRepository {
     removeChoiceGroup: async () => {
       throw new Error("not used");
     },
+    hasChoiceOption: async () => false,
     setChoiceImage: async () => {
       throw new Error("not used");
     },

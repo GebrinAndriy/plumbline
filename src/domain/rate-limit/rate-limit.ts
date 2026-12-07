@@ -21,6 +21,8 @@ export const RATE_LIMITS = {
   leadByIp: { name: "lead:ip", limit: 10, windowMs: 60 * MINUTE },
   telegramLinkByBusiness: { name: "telegram-link:business", limit: 10, windowMs: 60 * MINUTE },
   // Settings ask for the current password; this stops guessing it from a session left open.
+  // Each upload is a file in paid storage, so a business cannot fill it by replacing photos in a loop.
+  imageUploadByBusiness: { name: "image-upload:business", limit: 30, windowMs: 60 * MINUTE },
   accountChangeByUser: { name: "account-change:user", limit: 10, windowMs: 15 * MINUTE },
 } satisfies Record<string, RateLimitPolicy>;
 

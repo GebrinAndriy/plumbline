@@ -234,6 +234,16 @@ export function createDrizzleCatalogRepository(db: Database): CatalogRepository 
     },
 
     // The photo sits deep in the jsonb, so the row is locked, changed in code and written back in one transaction.
+    async hasChoiceOption({ businessId, serviceId, groupId, optionId }) {
+      if (!isUuid(businessId) || !isUuid(serviceId)) return false;
+      const [row] = await db
+        .select({ choices: services.choices })
+        .from(services)
+        .where(and(eq(services.id, serviceId), eq(services.businessId, businessId)))
+        .limit(1);
+      return Boolean(row?.choices.find((g) => g.id === groupId)?.options.some((o) => o.id === optionId));
+    },
+
     async setChoiceImage({ businessId, serviceId, groupId, optionId }, url) {
       if (!isUuid(businessId) || !isUuid(serviceId)) return null;
       return db.transaction(async (tx) => {

@@ -396,6 +396,18 @@ describe("choice photos", () => {
     expect((await catalog.findService(target.businessId, target.serviceId))?.choices).toEqual([fabric]);
   });
 
+  it("knows an option of this business, also on a hidden service, and nobody else's", async () => {
+    const target = await curtains();
+    await catalog.setServiceActive(target.businessId, target.serviceId, false);
+    const other = await createBusiness("other");
+
+    expect(await catalog.hasChoiceOption(target)).toBe(true);
+    expect(await catalog.hasChoiceOption({ ...target, businessId: other.id })).toBe(false);
+    expect(await catalog.hasChoiceOption({ ...target, groupId: "colour" })).toBe(false);
+    expect(await catalog.hasChoiceOption({ ...target, optionId: "silk" })).toBe(false);
+    expect(await catalog.hasChoiceOption({ ...target, serviceId: "not-a-uuid" })).toBe(false);
+  });
+
   it("returns null for another business or a missing option", async () => {
     const target = await curtains();
     const other = await createBusiness("other");

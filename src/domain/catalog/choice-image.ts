@@ -6,10 +6,13 @@ type Deps = { catalog: CatalogRepository; storage: ImageStorage };
 
 const GONE: ImageCheck = { ok: false, message: "This option no longer exists" };
 
-// Upload first, then point the option at it, then delete the old file: a failure never leaves a broken photo.
+// Upload, then point the option at it, then delete the old file: a failure never leaves a broken photo.
 export async function replaceChoiceImage({ catalog, storage }: Deps, target: ChoiceImageTarget, bytes: Uint8Array): Promise<ImageCheck> {
   const check = checkImage(bytes);
   if (!check.ok) return check;
+  // Checked before uploading, so a request for someone else's option never stores a file; the save
+  // below checks again, for an option removed in between.
+  if (!(await catalog.hasChoiceOption(target))) return GONE;
 
   const url = await storage.save(`choices/${target.businessId}/${target.optionId}`, bytes, check.type);
   let result: Awaited<ReturnType<CatalogRepository["setChoiceImage"]>>;
