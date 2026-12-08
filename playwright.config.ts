@@ -28,6 +28,7 @@ export default defineConfig({
         RESEND_API_KEY: "e2e",
         EMAIL_FROM: "Plumbline <e2e@example.test>",
         RESEND_API_URL: `${MAIL_CATCHER}/emails`,
+        TRUSTED_PROXY: "none",
       },
     },
   ],

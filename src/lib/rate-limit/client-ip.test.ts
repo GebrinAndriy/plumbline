@@ -11,8 +11,15 @@ describe("proxyTrust", () => {
     expect(proxyTrust({ VERCEL_ENV: "production" })).toEqual({ kind: "vercel" });
   });
 
-  it("trusts no header on an unknown host", () => {
+  it("trusts no header on an unknown host in development and tests", () => {
     expect(proxyTrust({})).toEqual({ kind: "none" });
+    expect(proxyTrust({ NODE_ENV: "development" })).toEqual({ kind: "none" });
+  });
+
+  it("refuses a production server outside Vercel that does not say who sets the header", () => {
+    expect(() => proxyTrust({ NODE_ENV: "production" })).toThrow("Set TRUSTED_PROXY");
+    expect(proxyTrust({ NODE_ENV: "production", VERCEL: "1" })).toEqual({ kind: "vercel" });
+    expect(proxyTrust({ NODE_ENV: "production", TRUSTED_PROXY: "none" })).toEqual({ kind: "none" });
   });
 
   it.each(["0", "1.5", "11", "nginx"])("refuses %s instead of guessing", (value) => {

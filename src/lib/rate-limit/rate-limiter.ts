@@ -14,12 +14,12 @@ export async function limitBySubject(policy: RateLimitPolicy, subject: string): 
 
 let trust: ProxyTrust | undefined;
 
-// Read once per server process; a wrong TRUSTED_PROXY fails the first limited request loudly.
+// Read once per server process; src/instrumentation.ts has already refused a missing or wrong setting.
 function currentTrust(): ProxyTrust {
   if (trust) return trust;
   trust = proxyTrust(process.env);
   if (trust.kind === "none" && process.env.NODE_ENV === "production") {
-    console.warn("TRUSTED_PROXY is not set and this is not Vercel: every visitor shares one rate limit. See .env.example.");
+    console.warn("TRUSTED_PROXY=none: every visitor shares one rate limit. See .env.example.");
   }
   return trust;
 }
