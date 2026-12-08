@@ -5,11 +5,12 @@ const directives = (csp: string) => new Map(csp.split("; ").map((d) => [d.split(
 const header = (isDev: boolean, key: string) => securityHeaders(isDev).find((h) => h.key === key)?.value;
 
 describe("contentSecurityPolicy", () => {
-  it("loads scripts, styles and requests only from this site", () => {
+  it("loads scripts, styles and requests only from this site and the Turnstile bot check", () => {
     const csp = directives(contentSecurityPolicy(false));
 
     expect(csp.get("default-src")).toBe("default-src 'self'");
-    expect(csp.get("script-src")).toBe("script-src 'self' 'unsafe-inline'");
+    expect(csp.get("script-src")).toBe("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com");
+    expect(csp.get("frame-src")).toBe("frame-src https://challenges.cloudflare.com");
     expect(csp.get("connect-src")).toBe("connect-src 'self'");
     expect(csp.get("object-src")).toBe("object-src 'none'");
   });

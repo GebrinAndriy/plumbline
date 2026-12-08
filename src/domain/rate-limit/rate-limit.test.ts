@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { consumeRateLimit, retryMessage, type RateLimitStore } from "./rate-limit";
+import { consumeRateLimit, countHit, retryMessage, type RateLimitStore } from "./rate-limit";
 
 function fakeStore(): RateLimitStore & { keys: string[] } {
   const counts = new Map<string, number>();
@@ -48,6 +48,17 @@ describe("consumeRateLimit", () => {
     const store = fakeStore();
     await consumeRateLimit(store, policy, "a", at(0));
     expect(store.keys).toEqual(["test:a"]);
+  });
+});
+
+describe("countHit", () => {
+  it("returns the hits so far in the window, past the limit too, and starts over in the next one", async () => {
+    const store = fakeStore();
+    const hits = [];
+    for (const second of [0, 1, 2]) hits.push(await countHit(store, policy, "a", at(second)));
+
+    expect(hits).toEqual([1, 2, 3]);
+    expect(await countHit(store, policy, "a", at(60))).toBe(1);
   });
 });
 

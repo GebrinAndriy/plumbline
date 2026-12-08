@@ -38,6 +38,9 @@ jobs:
     env:
       # A throwaway database that lives only for this job.
       DATABASE_URL: postgresql://plumbline:plumbline@localhost:5432/plumbline
+      # Cloudflare's published Turnstile test keys: the real widget runs and always passes.
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

@@ -20,6 +20,8 @@ export const RATE_LIMITS = {
   passwordResetByIp: { name: "password-reset:ip", limit: 10, windowMs: 60 * MINUTE },
   passwordResetByEmail: { name: "password-reset:email", limit: 3, windowMs: 60 * MINUTE },
   leadByIp: { name: "lead:ip", limit: 10, windowMs: 60 * MINUTE },
+  // Not a block: past this, requests are still saved but no longer messaged one by one (see lead-alert.ts).
+  leadMessageByBusiness: { name: "lead-message:business", limit: 20, windowMs: 60 * MINUTE },
   telegramLinkByBusiness: { name: "telegram-link:business", limit: 10, windowMs: 60 * MINUTE },
   // Each upload is a file in paid storage, so a business cannot fill it by replacing photos in a loop.
   imageUploadByBusiness: { name: "image-upload:business", limit: 30, windowMs: 60 * MINUTE },
@@ -27,16 +29,24 @@ export const RATE_LIMITS = {
   accountChangeByUser: { name: "account-change:user", limit: 10, windowMs: 15 * MINUTE },
 } satisfies Record<string, RateLimitPolicy>;
 
+export async function countHit(store: RateLimitStore, policy: RateLimitPolicy, subject: string, now: Date): Promise<number> {
+  return store.increment(`${policy.name}:${subject}`, new Date(windowStartOf(policy, now)));
+}
+
 export async function consumeRateLimit(
   store: RateLimitStore,
   policy: RateLimitPolicy,
   subject: string,
   now: Date,
 ): Promise<RateLimitResult> {
-  const windowStart = Math.floor(now.getTime() / policy.windowMs) * policy.windowMs;
-  const hits = await store.increment(`${policy.name}:${subject}`, new Date(windowStart));
+  const windowStart = windowStartOf(policy, now);
+  const hits = await countHit(store, policy, subject, now);
   if (hits <= policy.limit) return { allowed: true };
   return { allowed: false, retryAfterMs: windowStart + policy.windowMs - now.getTime() };
+}
+
+function windowStartOf(policy: RateLimitPolicy, now: Date): number {
+  return Math.floor(now.getTime() / policy.windowMs) * policy.windowMs;
 }
 
 export function retryMessage(retryAfterMs: number): string {
