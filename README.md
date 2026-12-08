@@ -564,9 +564,15 @@ The client IP comes from `x-forwarded-for`, which a client can send itself, so i
 as `TRUSTED_PROXY` says. On Vercel (detected from its environment, or set to `vercel`) the platform
 replaces the header with the address it saw, and the first entry is used. Behind your own proxies,
 `TRUSTED_PROXY=<n>` takes the n-th entry from the right: those are appended by the proxies, and anything
-further left may be made up. Anywhere else no header is trusted and every visitor shares one key, so the
-limit becomes stricter instead of being bypassed with a fake header, and the server logs a warning.
+further left may be made up. `TRUSTED_PROXY=none` trusts no header: every visitor shares one key, so
+the limit becomes stricter instead of being bypassed with a fake header, and the server logs a warning.
 `x-real-ip` is not read for the same reason.
+
+A production server outside Vercel refuses to start until `TRUSTED_PROXY` is set (`src/instrumentation.ts`).
+Quietly falling back to one shared key would let one person use up the request form's 10 an hour for
+every business on the site. In development and tests the shared key stays, so they need no setting.
+Next.js fills in `x-forwarded-for` from the socket only when the client sent none, so a server with no
+proxy in front still cannot trust it; in practice TLS puts a proxy in front, and its count is the setting.
 
 ### Telegram is connected with a one-time deep link
 The owner never types a chat ID. "Connect Telegram" creates a one-time token (stored hashed, valid for

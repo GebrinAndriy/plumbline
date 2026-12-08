@@ -5,10 +5,17 @@ export type ProxyTrust = { kind: "vercel" } | { kind: "hops"; count: number } | 
 const MAX_HOPS = 10;
 
 // TRUSTED_PROXY: "vercel", a number of proxies in front of the app, or "none". Without it, Vercel is
-// detected from its own environment and anything else trusts no header.
+// detected from its own environment; a production server anywhere else must say which one it is.
 export function proxyTrust(env: Partial<Record<string, string>>): ProxyTrust {
   const setting = env.TRUSTED_PROXY?.trim().toLowerCase();
-  if (!setting) return env.VERCEL || env.VERCEL_ENV || env.VERCEL_REGION ? { kind: "vercel" } : { kind: "none" };
+  if (!setting) {
+    if (env.VERCEL || env.VERCEL_ENV || env.VERCEL_REGION) return { kind: "vercel" };
+    // Guessing "none" here would put every visitor under one limit, so one person could block the request form.
+    if (env.NODE_ENV === "production") {
+      throw new Error("Set TRUSTED_PROXY outside Vercel: the number of proxies in front of the app, or \"none\"");
+    }
+    return { kind: "none" };
+  }
   if (setting === "vercel") return { kind: "vercel" };
   if (setting === "none") return { kind: "none" };
   const count = Number(setting);
