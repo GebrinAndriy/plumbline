@@ -600,6 +600,16 @@ marks it contacted. It runs against the production build, so the CSP, cookies an
 real ones, and in CI against a throwaway Postgres container. Each run uses a random business address, so
 it never collides with existing data.
 
+It lives in its own workflow, `e2e.yml`, which skips pull requests that change only Markdown or
+`docs/`: text and screenshots cannot break the flow, and the browser job is the slow part of CI. Every
+push to `main` still runs it. Both workflows cancel a run when a newer push to the same branch arrives,
+and have a timeout (10 and 15 minutes), so a stuck runner fails the check instead of holding a pull
+request for hours. Chromium is installed without `--with-deps`: the runner image already has the
+libraries it needs (it ships Google Chrome), and the `apt-get` that flag runs is what hung for minutes
+on some days. Caching the browser was left out, since downloading it takes a few seconds. If `e2e` ever becomes a required
+check on `main`, the skip has to move into the job (a skipped job counts as passed, a workflow that
+never ran does not).
+
 Trade-off: only the main flow is tested in the browser. Every rule (pricing, validation, status
 transitions, rate limits) is already covered by fast unit and repository tests; browser tests are slow
 and flaky by nature, so they check that the pieces are wired together, not every branch.
