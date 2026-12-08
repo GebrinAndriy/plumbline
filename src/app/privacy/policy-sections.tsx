@@ -49,7 +49,7 @@ export function OwnerData() {
         <li>your email and your password, stored only as a scrypt hash that cannot be turned back into the password;</li>
         <li>your business page: its name and address, contact phone and address, logo, accent colour, services, prices, photos and questions;</li>
         <li>the Telegram chat you connect, if you connect one;</li>
-        <li>your sign-in sessions, so you stay signed in on your devices.</li>
+        <li>your sign-in sessions, so you stay signed in on your devices, and the browsers you have signed in from.</li>
       </ul>
       <p>
         We use this only to run your page and dashboard, send you password reset emails you ask for, and keep the service secure. We
@@ -118,6 +118,7 @@ export function Retention() {
         </li>
         <li>Business accounts and pages: until the owner deletes the account in Settings, which removes the business, its requests and photos.</li>
         <li>Sign-in sessions: 30 days, or until you sign out or change your password or sign-in email.</li>
+        <li>Browsers you have signed in from: 180 days after the latest sign-in, or until you change your password or sign-in email.</li>
         <li>Password reset links: 30 minutes. Telegram connection codes: 10 minutes.</li>
         <li>Hashed addresses and emails used to limit attempts: within a day.</li>
       </ul>
@@ -130,9 +131,11 @@ export function Cookies() {
   return (
     <Section id="cookies" title="Cookies">
       <p>
-        Plumbline sets one cookie, <code>qf_session</code>, and only when a business owner signs in. It keeps you signed in and is
-        needed for the dashboard to work, so it does not need consent. It is sent only over HTTPS and cannot be read by scripts on
-        the page. There are no analytics, advertising or tracking cookies, and customers sending a request get no cookie at all.
+        Plumbline sets two cookies, and only when a business owner signs in. <code>qf_session</code> keeps you signed in and is
+        needed for the dashboard to work. <code>qf_device</code> remembers for 180 days that this browser has signed in, so someone
+        who keeps guessing your password elsewhere cannot lock you out of it; it stays after you sign out. Both are needed for the
+        service and its security, so they do not need consent. They are sent only over HTTPS and cannot be read by scripts on the
+        page. There are no analytics, advertising or tracking cookies, and customers sending a request get no cookie at all.
       </p>
     </Section>
   );

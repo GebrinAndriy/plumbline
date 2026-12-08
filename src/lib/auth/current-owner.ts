@@ -6,6 +6,7 @@ import { cache } from "react";
 import { getRepositories } from "@/db/get-repositories";
 import { replaceSession, sessionExpiry, validateSession } from "@/domain/auth/session";
 import { generateSecretToken, hashSecretToken } from "./secret-token";
+import { trustThisDevice } from "./trusted-device-cookie";
 
 const SESSION_COOKIE = "qf_session";
 
@@ -28,6 +29,8 @@ export async function startSession(userId: string): Promise<void> {
     path: "/",
     expires: expiresAt,
   });
+  // Every caller has just proved it is the owner: a password, a reset link or a confirmed email.
+  await trustThisDevice(userId);
 }
 
 export async function endSession(): Promise<void> {

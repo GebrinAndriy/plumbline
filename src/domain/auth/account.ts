@@ -26,8 +26,8 @@ export interface AccountRepository {
   findUserByEmail(email: string): Promise<UserCredentials | null>;
   findUserById(userId: string): Promise<UserCredentials | null>;
   /**
-   * Like a password change, also ends every session and cancels a password reset link, which went to the
-   * old address. Throws EmailTakenError when another account uses the email.
+   * Like a password change, also ends every session and forgets every trusted browser, and cancels a
+   * password reset link, which went to the old address. Throws EmailTakenError when another account uses the email.
    */
   changeEmail(userId: string, email: string): Promise<void>;
   /** True when a business uses the address now or used it before (old addresses stay reserved). */
@@ -40,7 +40,7 @@ export interface AccountRepository {
    * photo URLs those businesses used, so their files can be removed from storage afterwards.
    */
   deleteOwner(userId: string): Promise<{ photos: string[] }>;
-  /** Also ends every session of the user, so a stolen session stops working. */
+  /** Also ends every session and forgets every trusted browser, so a stolen session or device stops working. */
   changePassword(userId: string, passwordHash: string): Promise<void>;
 }
 

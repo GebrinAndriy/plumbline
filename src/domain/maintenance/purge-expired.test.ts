@@ -12,6 +12,7 @@ function setup() {
   };
   const deps = {
     sessions: { deleteExpired: recorder("sessions", 2) },
+    trustedDevices: { deleteExpired: recorder("trustedDevices", 8) },
     passwordResets: { deleteExpired: recorder("passwordResets", 3) },
     pendingSignUps: { deleteExpired: recorder("pendingSignUps", 5) },
     emailChanges: { deleteExpired: recorder("emailChanges", 6) },
@@ -23,12 +24,13 @@ function setup() {
 }
 
 describe("purgeExpired", () => {
-  it("deletes sessions, password resets and links that expired by now", async () => {
+  it("deletes sessions, trusted browsers, password resets and links that expired by now", async () => {
     const { calls, deps } = setup();
 
     await purgeExpired(deps, now);
 
     expect(calls.sessions).toEqual(now);
+    expect(calls.trustedDevices).toEqual(now);
     expect(calls.passwordResets).toEqual(now);
     expect(calls.telegramLinks).toEqual(now);
     expect(calls.pendingSignUps).toEqual(now);
@@ -57,6 +59,6 @@ describe("purgeExpired", () => {
   it("reports how many rows were deleted", async () => {
     const { deps } = setup();
 
-    expect(await purgeExpired(deps, now)).toEqual({ sessions: 2, passwordResets: 3, pendingSignUps: 5, emailChanges: 6, telegramLinks: 1, rateLimits: 7, leads: 4 });
+    expect(await purgeExpired(deps, now)).toEqual({ sessions: 2, trustedDevices: 8, passwordResets: 3, pendingSignUps: 5, emailChanges: 6, telegramLinks: 1, rateLimits: 7, leads: 4 });
   });
 });

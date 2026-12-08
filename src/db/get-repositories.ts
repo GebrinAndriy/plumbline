@@ -9,6 +9,7 @@ import { createDrizzlePendingSignUpRepository } from "./repositories/drizzle-pen
 import { createDrizzleRateLimitStore } from "./repositories/drizzle-rate-limit-store";
 import { createDrizzleSessionRepository } from "./repositories/drizzle-session-repository";
 import { createDrizzleTelegramLinkRepository } from "./repositories/drizzle-telegram-link-repository";
+import { createDrizzleTrustedDeviceRepository } from "./repositories/drizzle-trusted-device-repository";
 
 export function getRepositories() {
   const db = getDb();
@@ -22,5 +23,6 @@ export function getRepositories() {
     rateLimits: createDrizzleRateLimitStore(db),
     sessions: createDrizzleSessionRepository(db),
     telegramLinks: createDrizzleTelegramLinkRepository(db),
+    trustedDevices: createDrizzleTrustedDeviceRepository(db),
   };
 }

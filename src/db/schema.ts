@@ -41,6 +41,20 @@ export const sessions = pgTable(
   (t) => [index("sessions_user_idx").on(t.userId)],
 );
 
+// A browser that has signed in to the account; its attempts skip the per-email sign-in limit.
+export const trustedDevices = pgTable(
+  "trusted_devices",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("trusted_devices_user_idx").on(t.userId)],
+);
+
 // Keyed by user: a new reset request overwrites the earlier link instead of adding one.
 export const passwordResets = pgTable("password_resets", {
   userId: uuid("user_id")

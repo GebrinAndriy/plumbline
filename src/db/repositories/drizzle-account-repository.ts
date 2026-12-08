@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { EmailTakenError, SlugTakenError, type AccountRepository } from "@/domain/auth/account";
 import type { Database } from "../database";
-import { businessSlugs, businesses, passwordResets, services, sessions, users } from "../schema";
+import { businessSlugs, businesses, passwordResets, services, sessions, trustedDevices, users } from "../schema";
 import { isUuid } from "./is-uuid";
 
 export function createDrizzleAccountRepository(db: Database): AccountRepository {
@@ -87,6 +87,7 @@ export function createDrizzleAccountRepository(db: Database): AccountRepository 
           await tx.update(users).set({ email }).where(eq(users.id, userId));
           await tx.delete(sessions).where(eq(sessions.userId, userId));
           await tx.delete(passwordResets).where(eq(passwordResets.userId, userId));
+          await tx.delete(trustedDevices).where(eq(trustedDevices.userId, userId));
         });
       } catch (error) {
         // Another account took the email between the check and the update: the unique index decides.
@@ -119,6 +120,7 @@ export function createDrizzleAccountRepository(db: Database): AccountRepository 
       await db.transaction(async (tx) => {
         await tx.update(users).set({ passwordHash }).where(eq(users.id, userId));
         await tx.delete(sessions).where(eq(sessions.userId, userId));
+        await tx.delete(trustedDevices).where(eq(trustedDevices.userId, userId));
       });
     },
   };
