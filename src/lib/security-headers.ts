@@ -1,14 +1,18 @@
 type Header = { key: string; value: string };
 
+const TURNSTILE = "https://challenges.cloudflare.com";
+
 // 'unsafe-inline' scripts: Next inlines its hydration data, and nonces would turn off the prerendered shells.
 export function contentSecurityPolicy(isDev: boolean): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    // Cloudflare Turnstile, the request form's bot check, loads a script and runs its check in an iframe.
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${TURNSTILE}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "connect-src 'self'",
+    `frame-src ${TURNSTILE}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

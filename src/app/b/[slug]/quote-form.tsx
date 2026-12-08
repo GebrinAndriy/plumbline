@@ -11,6 +11,7 @@ import { describeRule } from "@/lib/describe-rule";
 import { formatMoney } from "@/lib/format-money";
 import { MAX_LEAD_ITEMS } from "@/domain/leads/lead";
 import { submitLeadAction, type LeadFormState } from "./actions";
+import { BotCheck, withBotCheckToken } from "./bot-check";
 import { AddedItems, AddItemButton } from "./added-items";
 import { ContactStep } from "./contact-step";
 import { ChoiceOptions } from "./choice-options";
@@ -53,6 +54,7 @@ function QuoteRequest({ businessName, businessSlug, services, questions, onReset
       // One key per attempt: a retry after a lost response returns the same lead instead of a duplicate.
       idempotencyKey.current ??= crypto.randomUUID();
       formData.set("idempotencyKey", idempotencyKey.current);
+      await withBotCheckToken(formData);
       const next = await submitLeadAction(businessSlug, previous, formData);
       if (next.status === "sent") idempotencyKey.current = null;
       return next;
@@ -229,7 +231,7 @@ function QuoteRequest({ businessName, businessSlug, services, questions, onReset
 
           <ContactStep number={step(hasOptions ? 4 : 3)} contact={contact} questions={questions} errors={errors} onChange={updateContact} onAnswerEdited={markEdited} />
 
-          <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
+          <BotCheck attempt={state} />
 
           <div className="flex flex-col gap-4">
             {alert && (

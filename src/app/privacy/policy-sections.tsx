@@ -95,6 +95,11 @@ export function Processors() {
           <strong>Resend</strong> sends password reset emails to business owners. It is a US company.
         </li>
         <li>
+          <strong>Cloudflare Turnstile</strong> checks that a request comes from a person and not a bot. It sees technical details
+          of the visitor&apos;s browser and IP address, but not what is typed in the form, and sets no tracking cookies. Cloudflare
+          is a US company.
+        </li>
+        <li>
           <strong>Telegram</strong>, only when a business connects it: new requests and the morning list of calls are sent to the
           business&apos;s own chat, including the customer&apos;s name, phone and answers. Telegram is outside the EU. A message
           already sent stays in that chat even after the request is deleted in Plumbline.

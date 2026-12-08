@@ -583,6 +583,24 @@ every business on the site. In development and tests the shared key stays, so th
 Next.js fills in `x-forwarded-for` from the socket only when the client sent none, so a server with no
 proxy in front still cannot trust it; in practice TLS puts a proxy in front, and its count is the setting.
 
+### Spam on the request form: Turnstile, then a cap on Telegram
+The form has no account, so the limit of 10 requests an hour per IP stops one machine but not a bot
+that rotates addresses. The layers, cheapest first:
+- a hidden `website` field that simple bots fill in;
+- Cloudflare Turnstile. The widget usually stays invisible and shows a check only when Cloudflare is
+  unsure, so customers rarely see anything. The server confirms the one-time token with Cloudflare
+  before saving the request, after the field check so a typo does not use the token up. It fails
+  closed: no token, a reused one, an error or a 5 s timeout all refuse the request. A Cloudflare outage
+  therefore stops requests, which I accept over letting spam through while nobody can tell;
+- whatever gets past still cannot flood the owner: each business gets at most 20 Telegram messages
+  an hour, then one notice that more are coming in and are only on the dashboard. Nothing is dropped,
+  and the cap is counted with the same Postgres counters as the rate limits.
+
+Turnstile instead of reCAPTCHA or hCaptcha: it needs no image puzzles, sets no tracking cookies, and is
+free. Cloudflare becomes a processor and is listed on `/privacy`. Without the keys the check is off,
+which suits development and tests, and a production server refuses to start (`src/instrumentation.ts`).
+CI and local runs use Cloudflare's published test keys, which always pass.
+
 ### Telegram is connected with a one-time deep link
 The owner never types a chat ID. "Connect Telegram" creates a one-time token (stored hashed, valid for
 10 minutes) and shows a `t.me/<bot>?start=<token>` link plus a QR code for owners without Telegram on

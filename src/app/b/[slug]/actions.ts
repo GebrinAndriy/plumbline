@@ -5,6 +5,8 @@ import { getRepositories } from "@/db/get-repositories";
 import { submitLead } from "@/domain/leads/submit-lead";
 import type { Money } from "@/domain/pricing/types";
 import { RATE_LIMITS, retryMessage } from "@/domain/rate-limit/rate-limit";
+import { TURNSTILE_RESPONSE_FIELD } from "@/lib/bot-check/turnstile-config";
+import { verifyTurnstile } from "@/lib/bot-check/verify-turnstile";
 import type { FieldErrors } from "@/lib/field-errors";
 import { publishLeadEvent } from "@/lib/notifications/publish-lead-event";
 import { limitByIp } from "@/lib/rate-limit/rate-limiter";
@@ -28,6 +30,13 @@ export async function submitLeadAction(
   const parsed = parseLeadForm(formData);
   if (!parsed.ok) {
     return { status: "error", message: parsed.message, fieldErrors: parsed.fieldErrors };
+  }
+
+  // After the field check, so a typo does not use up the one-time token.
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  const token = formData.get(TURNSTILE_RESPONSE_FIELD);
+  if (secret && !(await verifyTurnstile(typeof token === "string" ? token : null, secret))) {
+    return { status: "error", message: "We could not check that you are not a robot. Wait a moment and send again.", fieldErrors: {} };
   }
 
   try {
