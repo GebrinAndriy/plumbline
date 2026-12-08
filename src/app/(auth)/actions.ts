@@ -4,15 +4,17 @@ import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { getRepositories } from "@/db/get-repositories";
-import { normalizeEmail } from "@/domain/auth/account";
+import { normalizeEmail, type AccountRepository } from "@/domain/auth/account";
 import { signIn } from "@/domain/auth/sign-in";
 import { confirmEmailChange } from "@/domain/auth/email-change";
 import { confirmSignUp, requestSignUp } from "@/domain/auth/sign-up";
+import { signInCounter } from "@/domain/auth/trusted-device";
 import { RATE_LIMITS, retryMessage } from "@/domain/rate-limit/rate-limit";
 import { endSession, startSession } from "@/lib/auth/current-owner";
 import { appOrigin } from "@/lib/app-origin";
 import { scryptHasher } from "@/lib/auth/scrypt-hasher";
 import { generateSecretToken, hashSecretToken } from "@/lib/auth/secret-token";
+import { presentedDevice } from "@/lib/auth/trusted-device-cookie";
 import { sendEmail } from "@/lib/email/send-email";
 import { emailChangedNotice } from "@/lib/email/email-change-emails";
 import { signUpEmail } from "@/lib/email/sign-up-emails";
@@ -95,12 +97,10 @@ export async function signInAction(_previous: AuthFormState, formData: FormData)
 
   // Before scrypt, so blocked attempts stay cheap; the email limit covers guesses from many IPs.
   const byIp = await limitByIp(RATE_LIMITS.signInByIp);
-  const limit = byIp.allowed
-    ? await limitBySubject(RATE_LIMITS.signInByEmail, normalizeEmail(parsed.data.email))
-    : byIp;
+  const { accounts } = getRepositories();
+  const limit = byIp.allowed ? await limitSignIn(accounts, normalizeEmail(parsed.data.email)) : byIp;
   if (!limit.allowed) return { fieldErrors: {}, message: retryMessage(limit.retryAfterMs) };
 
-  const { accounts } = getRepositories();
   const user = await signIn({ accounts, hasher: scryptHasher }, parsed.data.email, parsed.data.password);
   // One message for both cases, so the form does not reveal which emails are registered.
   if (!user) return { fieldErrors: {}, message: "Wrong email or password" };
@@ -112,4 +112,12 @@ export async function signInAction(_previous: AuthFormState, formData: FormData)
 export async function signOutAction(): Promise<void> {
   await endSession();
   redirect("/");
+}
+
+async function limitSignIn(accounts: AccountRepository, email: string) {
+  const presented = await presentedDevice();
+  // Only a browser with a device cookie needs the account id, so most attempts skip this lookup.
+  const accountId = presented?.device ? ((await accounts.findUserByEmail(email))?.id ?? null) : null;
+  const { policy, subject } = signInCounter(email, accountId, presented, new Date());
+  return limitBySubject(policy, subject);
 }

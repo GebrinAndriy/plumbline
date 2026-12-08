@@ -13,6 +13,7 @@ const MINUTE = 60_000;
 export const RATE_LIMITS = {
   signInByIp: { name: "sign-in:ip", limit: 20, windowMs: 15 * MINUTE },
   signInByEmail: { name: "sign-in:email", limit: 10, windowMs: 15 * MINUTE },
+  signInByDevice: { name: "sign-in:device", limit: 10, windowMs: 15 * MINUTE },
   signUpByIp: { name: "sign-up:ip", limit: 5, windowMs: 60 * MINUTE },
   // Every sign-up sends an email, so one address cannot be flooded from many IPs.
   signUpByEmail: { name: "sign-up:email", limit: 3, windowMs: 60 * MINUTE },

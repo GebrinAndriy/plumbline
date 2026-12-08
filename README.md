@@ -255,7 +255,7 @@ Delete request button.
 ### A privacy policy that says what the code does
 `/privacy` describes the two roles Plumbline has under GDPR: controller for business accounts, and
 processor for the requests customers send, which belong to each business. Every fact on it comes from
-the code: the one `qf_session` cookie (strictly necessary, so no consent banner), scrypt password
+the code: the `qf_session` and `qf_device` cookies (strictly necessary, so no consent banner), scrypt password
 hashes, hashed IPs in the rate limiter, the retention of each table, and the providers that touch
 personal data (Neon, Vercel, Vercel Blob, Resend, Telegram). Server functions are pinned to Frankfurt
 (`"regions": ["fra1"]` in `vercel.json`), next to the Neon database in `eu-central-1`, so requests are
@@ -557,8 +557,17 @@ cannot both pass. Postgres instead of in-memory counters, because serverless ins
 memory; instead of Redis, because the app already has a database and the traffic is small.
 The check runs before scrypt, so blocked attempts are cheap. IPs and emails are stored as SHA-256 hashes.
 
-Trade-offs: a fixed window lets up to twice the limit through around a window edge; the per-email
-limit lets anyone lock an account's sign-in for 15 minutes.
+Trade-off: a fixed window lets up to twice the limit through around a window edge.
+
+The per-email limit is what stops one password being guessed from many IPs, but on its own it would let
+anyone who knows an owner's email lock their sign-in for 15 minutes. So every sign-in also marks the
+browser as trusted: an httpOnly `qf_device` cookie with a random token, hashed in `trusted_devices` like a
+session, valid for 180 days and replaced on every sign-in. Attempts from a browser the account trusts
+use their own counter (`sign-in:device`), so a stranger's guesses fill the email counter and block only
+browsers the owner has never signed in from (the "device cookies" approach from OWASP). The cookie
+survives sign-out, which is the point; a password or email change forgets every trusted browser and
+then trusts the one that made the change. A browser trusted by one account gets nothing for another.
+Remaining trade-off: on a new device, during an attack, the owner waits out the 15 minutes.
 
 The client IP comes from `x-forwarded-for`, which a client can send itself, so it is trusted only as far
 as `TRUSTED_PROXY` says. On Vercel (detected from its environment, or set to `vercel`) the platform
