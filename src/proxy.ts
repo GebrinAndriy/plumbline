@@ -2,6 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getRepositories } from "@/db/get-repositories";
 import { routeBusinessPage } from "@/lib/routing/business-page-route";
 
+// Matches no route, so Next renders app/not-found.tsx with a 404. Vercel serves "/_not-found" itself as a
+// static page with a 200, and a folder starting with "_" can never become a route that would answer this.
+const UNROUTED_PATH = "/_missing-business";
+
 // With Cache Components the page shell is sent with a 200 before the page can look the business up, so
 // the status for a missing or moved page is decided here, before rendering starts.
 export async function proxy(request: NextRequest) {
@@ -16,7 +20,7 @@ export async function proxy(request: NextRequest) {
     case "moved":
       return NextResponse.redirect(new URL(`/b/${route.slug}${request.nextUrl.search}`, request.url), 308);
     case "missing":
-      return NextResponse.rewrite(new URL("/_not-found", request.url));
+      return NextResponse.rewrite(new URL(UNROUTED_PATH, request.url));
   }
 }
 
