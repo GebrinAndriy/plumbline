@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { DEFAULT_ACCENT } from "@/domain/catalog/accent-color";
+import { PREVIEW_COLORS } from "@/lib/link-preview-colors";
 import { previewPrices, PREVIEW_SERVICES } from "./link-preview";
 import { loadBusinessPage } from "./load-business-page";
 
@@ -7,12 +8,7 @@ export const alt = "The business name and its prices on Plumbline";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Satori cannot read CSS variables, so the theme colors are repeated here.
-const PAPER = "#f6f3ee";
-const RECEIPT = "#fffdf9";
-const INK = "#1a1a1a";
-const MUTED = "#6b6760";
-const RULE = "#e3ded5";
+const { paper: PAPER, receipt: RECEIPT, ink: INK, muted: MUTED, rule: RULE } = PREVIEW_COLORS;
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
