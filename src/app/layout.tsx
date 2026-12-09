@@ -12,6 +12,13 @@ export const metadata: Metadata = {
   metadataBase: process.env.APP_URL ? new URL(process.env.APP_URL) : undefined,
   title: "Plumbline",
   description: "Instant price quotes and lead management for small service businesses",
+  openGraph: {
+    title: "Plumbline · Instant price quotes for service businesses",
+    description: "Customers enter sizes or hours and see the exact price. You get the request on your dashboard and in Telegram.",
+    type: "website",
+    siteName: "Plumbline",
+    locale: "en_IE",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

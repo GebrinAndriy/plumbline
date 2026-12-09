@@ -236,6 +236,13 @@ with the same prices through `next/og`. Both come from the services in the datab
 changes with the prices. The page and its metadata share one lookup per request through React
 `cache()`.
 
+The home page has its own card (`app/opengraph-image.tsx`): the Plumbline logo on the dark theme, the
+tagline and the site address taken from `APP_URL`. It needs no data, so it is drawn once at build time.
+Without it, a shared link to the home page showed a bare title in messengers and on Upwork. The logo
+has a second file with light lettering (`plumbline-logo-on-dark.png`): the site header recolours the
+logo with `invert` and `hue-rotate`, but Satori rotates hues differently and turned the plumb bob pink.
+The colours both images repeat (Satori cannot read CSS variables) live in one file.
+
 Next.js streams metadata to most clients and puts it in `<head>` only for bots that cannot run
 JavaScript. Its list includes Facebook (Instagram uses it) and WhatsApp but not Telegram or Viber, so
 `htmlLimitedBots` in `next.config.ts` extends it. `metadataBase` comes from `APP_URL`, because image
